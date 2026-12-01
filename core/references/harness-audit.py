@@ -125,10 +125,12 @@ def legacy_paths(root: Path) -> set[str]:
         if path
         and (
             path.startswith((".claude/hooks/", ".githooks/"))
-            # script names only: an asset such as icon/svg/check-check.svg is not a check
-            or re.search(
-                r"(^|/)(check[-_][^/.]+(\.(sh|bash|py|mjs|cjs|js|ts|rb|pl))?|verify_gate\.py|ci[-_]scope\.[^/]+)$",
+            or re.search(r"(^|/)(check[-_][^/]+|verify_gate\.py|ci[-_]scope\.[^/]+)$", path)
+            # fail closed: only known assets and docs leave, e.g. icon/svg/check-check.svg
+            and not re.search(
+                r"\.(svg|png|jpe?g|gif|ico|icns|webp|avif|pdf|md|txt|csv|snap|woff2?|ttf|otf)$",
                 path,
+                re.I,
             )
         )
     }
