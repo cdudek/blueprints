@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,9 @@ class DepsLandTest(unittest.TestCase):
                                 'INSTALL = "printf install >> \\\"$DEPS_LOG\\\""')
         (self.work / "scripts/deps-land").write_text(source)
         (self.work / "scripts/ci-local").write_text('echo "gate $(basename "$PWD")" >> "$DEPS_LOG"; test "${FAIL_GATE:-}" != "${PWD##*-}"\n')
+        shutil.copy(ROOT / "references/ci-select.py", self.work / "scripts/ci-select")
+        (self.work / ".github").mkdir()
+        (self.work / ".github/ci-paths.json").write_text('{"rules": [{"paths": ["package-lock.json"], "tier": "show", "run": "all"}]}')
         (self.work / "boundary-map.yaml").write_text('version: 1\nentries:\n- select:\n    paths: ["**"]\n  floor: Repair\n')
         (self.work / "sdlc.json").write_text('{"tiers": false}')
         self.git("add", ".")

@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('deps_land', ROOT / 'references/deps-land.py')
 deps = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deps)
+deps.SELECT = ROOT / 'references/ci-select.py'
 
 
 class EligibilityTest(unittest.TestCase):
@@ -16,9 +17,13 @@ class EligibilityTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        (self.root / 'boundary-map.yaml').write_text('version: 1\nentries:\n- select:\n    paths: ["**"]\n  floor: Repair\n')
+        (self.root / '.github').mkdir()
+        self.rules([{'paths': ['package-lock.json', 'package.json'], 'tier': 'show', 'run': 'all'}])
         (self.root / 'sdlc.json').write_text('{"tiers": false}')
         self.pr = {'body': '**🟡 Repair** — Restore pins.', 'labels': []}
+
+    def rules(self, rules):
+        (self.root / '.github/ci-paths.json').write_text(json.dumps({'rules': rules}))
 
     def reason(self, paths=None):
         return deps.owner_reason(self.pr, paths or ['package-lock.json'], self.root)
@@ -37,14 +42,28 @@ class EligibilityTest(unittest.TestCase):
         (self.root / 'sdlc.json').write_text('{"tiers": true}')
         self.assertIn('approval', self.reason())
 
-    def test_high_classes_uncertain_maps_and_unmapped_paths_never_arm(self):
+    def test_the_path_rules_tier_decides_not_the_boundary_map_or_the_declared_class(self):
         for body in ['**🟠 Migrate**', '**🔴 Answer**', 'unknown']:
             self.pr['body'] = body
-            self.assertTrue(self.reason())
-        self.pr['body'] = '**🟡 Repair**'
-        for entry in ['paths: ["src/**"]\n  floor: Repair', 'paths: ["**"]\n  floor: Migrate', 'paths: ["**"]\n    environments: [production]\n  floor: Repair']:
-            (self.root / 'boundary-map.yaml').write_text('entries:\n- select:\n    ' + entry + '\n')
-            self.assertTrue(self.reason())
+            self.assertEqual(self.reason(), '')
+        (self.root / 'boundary-map.yaml').write_text('entries:\n- select:\n    paths: ["**"]\n  floor: Answer\n')
+        self.assertEqual(self.reason(), '')
+
+    def test_ship_and_show_arm_but_ask_unmatched_and_unreadable_rules_do_not(self):
+        self.rules([{'paths': ['package-lock.json'], 'tier': 'ship', 'run': []}])
+        self.assertEqual(self.reason(), '')
+        for rules in ([{'paths': ['package-lock.json'], 'tier': 'ask', 'run': 'all'}], [{'paths': ['src/*'], 'tier': 'show', 'run': 'all'}]):
+            self.rules(rules)
+            self.assertIn('ask', self.reason())
+        (self.root / '.github/ci-paths.json').write_text('nope')
+        self.assertIn('ask', self.reason())
+        (self.root / '.github/ci-paths.json').unlink()
+        self.assertIn('ask', self.reason())
+
+    def test_a_bot_edit_to_the_rules_file_or_a_workflow_never_arms(self):
+        self.rules([{'paths': ['*'], 'tier': 'ship', 'run': []}])
+        for path in ['.github/ci-paths.json', '.github/workflows/ci.yml']:
+            self.assertIn('ask', self.reason(['package-lock.json', path]))
 
 
 if __name__ == '__main__':

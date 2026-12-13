@@ -11,6 +11,8 @@ import tempfile
 
 # Repo-specific setup, run inside each disposable PR worktree.
 INSTALL = ''
+# CI-44: the path rules decide whether the PR may auto-merge (scripts/ci-select sits next to this file).
+SELECT = Path(__file__).with_name('ci-select')
 
 
 def run(*args, cwd=None, capture=False, env=None):
@@ -43,9 +45,6 @@ def update_kind(pr):
 
 def owner_reason(pr, paths, root):
     """Auto-merge only when both governance and changed paths prove eligibility."""
-    import fnmatch
-    import yaml
-
     if any(path.startswith('terraform/') or
            (path.startswith('.github/workflows/') and 'terraform' in path.lower()) for path in paths):
         return 'Terraform changes'
@@ -55,18 +54,10 @@ def owner_reason(pr, paths, root):
     config = root / 'sdlc.json'
     if config.exists() and json.loads(config.read_text()).get('tiers', False) is not False:
         return 'approval tiers enabled; owner must establish eligibility'
-    mapping = root / 'boundary-map.yaml'
-    if not mapping.exists(): return 'missing boundary map'
-    entries = yaml.safe_load(mapping.read_text())['entries']
-    for path in paths:
-        matched = [entry for entry in entries if not entry['select'].get('paths') or any(
-            fnmatch.fnmatchcase(path, pattern) for pattern in entry['select'].get('paths', []))]
-        if not matched: return 'unmapped path'
-        if any(entry['floor'] in ('Migrate', 'Answer') or set(entry['select']) - {'paths'} for entry in matched):
-            return 'changed-path class above Repair or uncertain selector'
-    declared = re.search(r'\*\*[^\n*]*(Undo|Repair|Migrate|Answer)\*\*', pr['body'])
-    if not declared or declared[1] not in ('Undo', 'Repair'):
-        return 'declared class above Repair or unknown'
+    # The rules file is a changed path itself when the bot edits it, and ci-select makes that path ask.
+    tier = subprocess.run([sys.executable, '-I', str(SELECT), '--stdin'], cwd=root, input='\n'.join(paths), text=True, capture_output=True)
+    if tier.returncode or 'tier=ask' in tier.stdout.split():
+        return 'path rules tier is ask'
     return ''
 
 

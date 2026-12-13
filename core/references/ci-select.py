@@ -2,6 +2,7 @@
 """CI-44 selector: which CI jobs run and which tier (ship, show, ask) a change takes.
 
 Usage: python3 -I scripts/ci-select --base <commit> [--rules PATH]
+       python3 -I scripts/ci-select --stdin [--rules PATH]   (paths on stdin, rules from the working tree; scripts/deps-land)
 Prints `jobs=<compact JSON list>` and `tier=<ship|show|ask>` for $GITHUB_OUTPUT; the reasons go to stderr.
 Reads the rules (default .github/ci-paths.json) from the BASE commit, so a change cannot relabel its own paths.
   - For each path in `git diff --name-only --no-renames <base> HEAD` the first matching rule wins; `*` crosses `/`.
@@ -35,9 +36,11 @@ def git(*args):
 
 
 def load(base, rules_path):
-    """Return (jobs, rules) from the base commit, or raise Unreadable."""
+    """Return (jobs, rules) from the base commit (the working tree when base is None), or raise Unreadable."""
     try:
-        data = json.loads(git("show", f"{base}:{rules_path}"))
+        data = json.loads(git("show", f"{base}:{rules_path}") if base else open(rules_path).read())
+    except OSError as error:
+        raise Unreadable(f"{rules_path} is unreadable: {error}")
     except json.JSONDecodeError as error:
         raise Unreadable(f"{rules_path} is not JSON: {error}")
     if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
@@ -82,13 +85,17 @@ def select(paths, jobs, rules):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base", required=True)
+    parser.add_argument("--base")
+    parser.add_argument("--stdin", action="store_true")
     parser.add_argument("--rules", default=RULES)
     args = parser.parse_args()
+    if bool(args.base) == args.stdin:
+        parser.error("give exactly one of --base and --stdin")
     jobs = STAGES
     try:
         jobs, rules = load(args.base, args.rules)
-        paths = [p for p in git("diff", "--name-only", "--no-renames", "-z", args.base, "HEAD").split("\0") if p]
+        paths = sys.stdin.read().split("\n") if args.stdin else git("diff", "--name-only", "--no-renames", "-z", args.base, "HEAD").split("\0")
+        paths = [p for p in paths if p]
         chosen, tier, reasons = select(paths, jobs, rules)
     except Unreadable as error:
         chosen, tier, reasons = jobs, "ask", [f"{error}: every job, ask"]
