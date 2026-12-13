@@ -31,6 +31,10 @@ class RunnerTest(unittest.TestCase):
         config = "#!/usr/bin/env bash\nset -euo pipefail\nCHECK_NAMES=(code heavy)\nCHECK_COMMANDS=('test \"${FAIL_CODE:-}\" != 1' 'echo ran >> \"${HEAVY_LOG:-/dev/null}\"')\nCHECK_TOOLS=('' '')\nLOCAL_ONLY_CHECKS=(heavy)\n# END REPO CONFIG\n"
         (self.work / 'scripts/ci-local').write_text(config + source)
         (self.work / 'scripts/ci-local').chmod(0o755)
+        # CI-44: docs-only is the base commit's selector picking no job, so the fixture carries the selector and a docs rule.
+        shutil.copy(ROOT / 'references/ci-select.py', self.work / 'scripts/ci-select')
+        (self.work / '.github').mkdir()
+        (self.work / '.github/ci-paths.json').write_text(json.dumps({'rules': [{'paths': ['*.md', '*.txt'], 'tier': 'ship', 'run': []}]}))
         (self.work / 'README.md').write_text('# Example\n')
         (self.work / 'boundary-map.yaml').write_text('version: 1\n')
         self.git('init', '-b', 'main')
@@ -109,6 +113,23 @@ class RunnerTest(unittest.TestCase):
                 r = self.gate(FAIL_CODE='1')
                 self.assertEqual(r.returncode, 1)
                 self.assertIn('FAIL code', r.stderr)
+
+    def test_a_markdown_path_that_a_rule_selects_a_job_for_runs_the_full_gate(self):
+        rules = self.work / '.github/ci-paths.json'
+        rules.write_text(json.dumps({'rules': [{'paths': ['*.md'], 'tier': 'ship', 'run': ['unit']}]}))
+        self.commit()
+        self.git('push', 'origin', 'main')
+        self.edit('README.md', '# Docs\n')
+        r = self.gate(FAIL_CODE='1')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('FAIL code', r.stderr)
+
+    def test_no_selector_on_the_base_runs_the_full_gate(self):
+        self.git('rm', '-q', 'scripts/ci-select')
+        self.commit()
+        self.git('push', 'origin', 'main')
+        self.edit('README.md', '# Docs\n')
+        self.assertEqual(self.gate(FAIL_CODE='1').returncode, 1)
 
     def test_empty_diff_runs_full_gate(self):
         self.assertEqual(self.gate(FAIL_CODE='1').returncode, 1)
