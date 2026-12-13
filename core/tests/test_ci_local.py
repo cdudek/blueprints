@@ -31,6 +31,10 @@ class RunnerTest(unittest.TestCase):
         config = "#!/usr/bin/env bash\nset -euo pipefail\nCHECK_NAMES=(code heavy)\nCHECK_COMMANDS=('test \"${FAIL_CODE:-}\" != 1' 'echo ran >> \"${HEAVY_LOG:-/dev/null}\"')\nCHECK_TOOLS=('' '')\nLOCAL_ONLY_CHECKS=(heavy)\n# END REPO CONFIG\n"
         (self.work / 'scripts/ci-local').write_text(config + source)
         (self.work / 'scripts/ci-local').chmod(0o755)
+        # CI-44: docs-only is the base commit's selector picking no job, so the fixture carries the selector and a docs rule.
+        shutil.copy(ROOT / 'references/ci-select.py', self.work / 'scripts/ci-select')
+        (self.work / '.github').mkdir()
+        (self.work / '.github/ci-paths.json').write_text(json.dumps({'rules': [{'paths': ['*.md', '*.txt'], 'tier': 'ship', 'run': []}]}))
         (self.work / 'README.md').write_text('# Example\n')
         (self.work / 'boundary-map.yaml').write_text('version: 1\n')
         self.git('init', '-b', 'main')
@@ -109,6 +113,23 @@ class RunnerTest(unittest.TestCase):
                 r = self.gate(FAIL_CODE='1')
                 self.assertEqual(r.returncode, 1)
                 self.assertIn('FAIL code', r.stderr)
+
+    def test_a_markdown_path_that_a_rule_selects_a_job_for_runs_the_full_gate(self):
+        rules = self.work / '.github/ci-paths.json'
+        rules.write_text(json.dumps({'rules': [{'paths': ['*.md'], 'tier': 'ship', 'run': ['unit']}]}))
+        self.commit()
+        self.git('push', 'origin', 'main')
+        self.edit('README.md', '# Docs\n')
+        r = self.gate(FAIL_CODE='1')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('FAIL code', r.stderr)
+
+    def test_no_selector_on_the_base_runs_the_full_gate(self):
+        self.git('rm', '-q', 'scripts/ci-select')
+        self.commit()
+        self.git('push', 'origin', 'main')
+        self.edit('README.md', '# Docs\n')
+        self.assertEqual(self.gate(FAIL_CODE='1').returncode, 1)
 
     def test_empty_diff_runs_full_gate(self):
         self.assertEqual(self.gate(FAIL_CODE='1').returncode, 1)
@@ -467,10 +488,30 @@ class RunnerTest(unittest.TestCase):
         self.staged(unit=('unit', 'true'))
         self.git('push', 'origin', 'main')
         self.edit('README.md', '# Docs\n')
-        r = self.gate('--ci', '--check', 'unit', RAN_LOG='/dev/null')
+        r = self.gate('--check', 'unit', RAN_LOG='/dev/null')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('SKIP unit (not selected for a docs-only change)', r.stdout)
         self.assertEqual(self.gate('--ci', '--check', 'docs-format').returncode, 0)
+
+    def test_ci_check_runs_the_named_check_even_in_a_docs_only_diff(self):
+        # `changes` already chose the jobs; a selected stage must never pass by skipping its own check.
+        log = self.root / 'ran.log'
+        self.staged(unit=('unit', 'true'))
+        self.git('push', 'origin', 'main')
+        self.edit('README.md', '# Docs\n')
+        r = self.gate('--ci', '--check', 'unit', RAN_LOG=str(log))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn('SKIP', r.stdout)
+        self.assertEqual(log.read_text(), 'unit\n')
+
+    def test_the_docs_checks_need_no_matching_node(self):
+        self.edit('.nvmrc', '99\n')
+        self.git('push', 'origin', 'main')
+        self.edit('README.md', '# Docs\n')
+        self.assertEqual(self.gate('--ci', '--check', 'docs-format', '--check', 'docs-links').returncode, 0)
+        r = self.gate('--ci')
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('Node', r.stderr + r.stdout)
 
     def test_script_has_no_publication_code(self):
         source = (ROOT / 'references/ci-local.sh').read_text()
@@ -488,13 +529,22 @@ LOCAL_ONLY_CHECKS=(heavy)
 # END REPO CONFIG
 """
 # The job and check ids a matching workflow holds; docs-format and docs-links are runner built-ins.
-MATCHING = {'static': ['format', 'lint', 'docs-format', 'docs-links'], 'unit': ['unit'],
-            'build': ['build', 'e2e-smoke'], 'extras': ['gates']}
+# They run in the `changes` job, which workflow() adds, so a stage job lists only its own checks.
+MATCHING = {'static': ['format', 'lint'], 'unit': ['unit'], 'build': ['build', 'e2e-smoke'], 'extras': ['gates']}
+STAGE_IF = "contains(fromJSON(needs.changes.outputs.jobs || '[]'), '{job}')"
+UNIT_HEAD = '  unit:\n    needs: changes\n    if: ' + STAGE_IF.format(job='unit') + '\n'
+SELECT_LINES = ['set -euo pipefail', 'base=$(git merge-base "origin/$BASE_REF" HEAD)',
+                'if git cat-file -e "$base:scripts/ci-select" 2>/dev/null; then',
+                'git show "$base:scripts/ci-select" > "$RUNNER_TEMP/ci-select"',
+                'out=$(python3 -I "$RUNNER_TEMP/ci-select" --base "$base")',
+                'if [ -n "$(git diff --name-only "$base" HEAD -- .github/workflows .github/ci-paths.json)" ]; then out=$(printf \'%s\\n\' \'jobs={all}\' \'tier=ask\'); fi',
+                'printf \'%s\\n\' "$out" | tee -a "$GITHUB_OUTPUT"', 'else',
+                "printf '%s\\n' 'jobs={all}' 'tier=ask' | tee -a \"$GITHUB_OUTPUT\"", 'fi']
 
 
 GATE_LINES = ['if [ "$DRAFT" = true ]; then echo "draft: CI runs once the PR is ready"; exit 1; fi',
               """echo "$NEEDS" | jq -r 'to_entries[] | "\\(.key): \\(.value.result)"'""",
-              """echo "$NEEDS" | jq -e --argjson want '{want}' '([keys[]] | sort) == $want and all(.[]; .result == "success")' >/dev/null"""]
+              """echo "$NEEDS" | jq -e --argjson want '{want}' --argjson jobs "$JOBS" '([keys[]] | sort) == $want and .changes.result == "success" and ($jobs - ($want - ["changes"]) == []) and all(to_entries[] | select(.key != "changes"); .value.result == (if (.key | IN($jobs[])) then "success" else "skipped" end))' >/dev/null"""]
 
 
 def gate_run(want):
@@ -502,16 +552,22 @@ def gate_run(want):
 
 
 def workflow(jobs, needs=None, want=None):
-    lines = ['name: CI', 'on: pull_request', 'jobs:']
+    everything = json.dumps(list(jobs), separators=(',', ':'))
+    lines = ['name: CI', 'on: pull_request', 'jobs:', '  changes:', '    if: github.event.pull_request.draft == false', '    runs-on: ubuntu-latest',
+             '    outputs:', '      jobs: ${{ steps.select.outputs.jobs }}', '      tier: ${{ steps.select.outputs.tier }}', '    steps:',
+             '      - uses: actions/checkout@v7', '      - id: select', '        env:', '          BASE_REF: ${{ github.base_ref }}', '        run: |']
+    lines += [f'          {line.replace("{all}", everything)}' for line in SELECT_LINES]
+    for check in ('docs-format', 'docs-links'):
+        lines += [f'      - name: Step {check}', '        if: ${{ !cancelled() }}', f'        run: bash scripts/ci-local --ci --check {check}']
     for job, checks in jobs.items():
-        lines += [f'  {job}:', '    if: github.event.pull_request.draft == false', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v7']
+        lines += [f'  {job}:', '    needs: changes', f'    if: {STAGE_IF.format(job=job)}', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v7']
         for check in checks:
             lines += [f'      - name: Step {check}', '        if: ${{ !cancelled() }}', f'        run: bash scripts/ci-local --ci --check {check}']
-    needs = list(jobs) if needs is None else needs
-    want = list(jobs) if want is None else want
+    needs = ['changes', *jobs] if needs is None else needs
+    want = ['changes', *jobs] if want is None else want
     return '\n'.join(lines + ['  ci:', f'    needs: [{", ".join(needs)}]', '    if: always()', '    runs-on: ubuntu-latest', '    steps:',
                               '      - env:', '          NEEDS: ${{ toJSON(needs) }}', '          DRAFT: ${{ github.event.pull_request.draft }}',
-                              '        run: |']) + '\n' + gate_run(want)
+                              '          JOBS: ${{ needs.changes.outputs.jobs }}', '        run: |']) + '\n' + gate_run(want)
 
 
 class DriftGuardTest(unittest.TestCase):
@@ -521,6 +577,12 @@ class DriftGuardTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / 'scripts').mkdir()
         (self.root / 'scripts/ci-local').write_text(CONFIG)
+        shutil.copy(ROOT / 'references/ci-select.py', self.root / 'scripts/ci-select')
+        (self.root / '.github').mkdir()
+        self.rules({'rules': []})
+
+    def rules(self, data):
+        (self.root / '.github/ci-paths.json').write_text(json.dumps(data))
 
     def drift(self, text):
         path = self.root / 'ci.yml'
@@ -572,7 +634,8 @@ class DriftGuardTest(unittest.TestCase):
 
     def test_stages_default_to_static_and_local_only_may_be_absent(self):
         (self.root / 'scripts/ci-local').write_text(CONFIG.replace('CHECK_STAGES=(static static unit build e2e-smoke extras extras)\n', ''))
-        r = self.drift(workflow({'static': ['format', 'lint', 'unit', 'build', 'e2e-smoke', 'gates', 'docs-format', 'docs-links']}))
+        self.rules({'jobs': ['static'], 'rules': []})
+        r = self.drift(workflow({'static': ['format', 'lint', 'unit', 'build', 'e2e-smoke', 'gates']}))
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_neutralised_check_steps_fail(self):
@@ -600,7 +663,7 @@ class DriftGuardTest(unittest.TestCase):
 
     def test_job_level_continue_on_error_fails_but_false_is_fine(self):
         base = workflow(MATCHING)
-        marker = '  unit:\n    if: github.event.pull_request.draft == false\n'
+        marker = UNIT_HEAD
         self.assertIn(marker, base)
         r = self.drift(base.replace(marker, marker + '    continue-on-error: true\n', 1))
         self.assertEqual(r.returncode, 1)
@@ -613,15 +676,15 @@ class DriftGuardTest(unittest.TestCase):
         r = self.drift(base.replace('scripts/ci-local --ci --check lint', 'scripts/ci-local --check lint'))
         self.assertEqual(r.returncode, 1)
         self.assertIn('must run exactly', r.stderr)
-        for label, old, new in (('missing', '  unit:\n    if: github.event.pull_request.draft == false\n', '  unit:\n'),
-                                ('wrong', '  unit:\n    if: github.event.pull_request.draft == false\n', '  unit:\n    if: always()\n')):
+        for label, old, new in (('missing', UNIT_HEAD, '  unit:\n    needs: changes\n'),
+                                ('wrong', UNIT_HEAD, '  unit:\n    needs: changes\n    if: always()\n')):
             with self.subTest(label):
                 r = self.drift(base.replace(old, new, 1))
                 self.assertEqual(r.returncode, 1)
-                self.assertIn('job unit holds check steps and needs `if: github.event.pull_request.draft == false`', r.stderr)
+                self.assertIn('job unit holds check steps and needs `if: ' + STAGE_IF.format(job='unit') + '`', r.stderr)
 
     def test_ci_job_needs_exactly_the_check_jobs(self):
-        r = self.drift(workflow(MATCHING).replace('needs: [static, unit, build, extras]', 'needs: [static, unit, build, extras, other]'))
+        r = self.drift(workflow(MATCHING).replace('needs: [changes, static, unit, build, extras]', 'needs: [changes, static, unit, build, extras, other]'))
         self.assertEqual(r.returncode, 1)
         self.assertIn('job ci needs other, which holds no check steps', r.stderr)
 
@@ -637,14 +700,15 @@ class DriftGuardTest(unittest.TestCase):
 
     def test_any_change_to_the_gate_run_fails(self):
         base = workflow(MATCHING)
-        last = "'([keys[]] | sort) == $want and all(.[]; .result == \"success\")' >/dev/null\n"
+        last = "then \"success\" else \"skipped\" end))' >/dev/null\n"
         cases = {
             'or true': (last, last.replace('\n', ' || true\n')),
             'extra line': (last, last + '          true\n'),
-            'dropped assertion': (' and all(.[]; .result == "success")', ''),
+            'dropped assertion': (' and .changes.result == "success"', ''),
+            'dropped skipped rule': (' else "skipped" end', ' else "success" end'),
             'draft check': ('exit 1; fi', 'exit 0; fi'),
-            'unsorted want': ('["build","extras","static","unit"]', '["static","unit","build","extras"]'),
-            'spaced want': ('["build","extras","static","unit"]', '["build", "extras", "static", "unit"]'),
+            'unsorted want': ('["build","changes","extras","static","unit"]', '["static","unit","build","extras","changes"]'),
+            'spaced want': ('["build","changes","extras","static","unit"]', '["build", "extras", "static", "unit"]'),
         }
         for label, (old, new) in cases.items():
             with self.subTest(label):
@@ -682,23 +746,73 @@ class DriftGuardTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which('jq'), 'jq is not installed')
     def test_the_gate_jq_fails_closed(self):
         base = workflow(MATCHING)
-        want = json.dumps(sorted(MATCHING), separators=(',', ':'))
+        want = json.dumps(sorted(['changes', *MATCHING]), separators=(',', ':'))
         filter_ = [line for line in GATE_LINES if '--argjson' in line][0].replace('{want}', want)
-        ok = {job: {'result': 'success'} for job in MATCHING}
-        cases = {'all success': (ok, 0), 'one failure': ({**ok, 'unit': {'result': 'failure'}}, 1),
-                 'one skipped': ({**ok, 'unit': {'result': 'skipped'}}, 1),
-                 'static missing': ({k: v for k, v in ok.items() if k != 'static'}, 1), 'empty': ({}, 1),
-                 'extra job': ({**ok, 'other': {'result': 'success'}}, 1)}
+        stages = list(MATCHING)
+        ok = {job: {'result': 'success'} for job in ['changes', *stages]}
+        skipped = {**ok, 'unit': {'result': 'skipped'}, 'extras': {'result': 'skipped'}}
+        selected = ['static', 'build']
+        cases = {'all selected and green': (ok, stages, 0), 'two selected, two skipped': (skipped, ['static', 'build'], 0),
+                 'nothing selected': ({**{j: {'result': 'skipped'} for j in stages}, 'changes': {'result': 'success'}}, [], 0),
+                 'selected job failed': ({**ok, 'unit': {'result': 'failure'}}, stages, 1),
+                 'selected job skipped': ({**ok, 'unit': {'result': 'skipped'}}, stages, 1),
+                 'unselected job ran': (ok, selected, 1),
+                 'changes failed': ({**ok, 'changes': {'result': 'failure'}}, stages, 1),
+                 'changes skipped': ({**ok, 'changes': {'result': 'skipped'}}, stages, 1),
+                 'static missing': ({k: v for k, v in ok.items() if k != 'static'}, stages, 1), 'empty': ({}, stages, 1),
+                 'extra job': ({**ok, 'other': {'result': 'success'}}, stages, 1),
+                 'selected job not in needs': (ok, [*stages, 'lint'], 1),
+                 'selected name is the changes job': (ok, [*stages, 'changes'], 1),
+                 'no jobs output': (ok, None, 1)}
         self.assertIn(want, base)
-        for label, (needs, code) in cases.items():
+        for label, (needs, jobs, code) in cases.items():
             with self.subTest(label):
-                r = subprocess.run(['bash', '-c', filter_], env={**os.environ, 'NEEDS': json.dumps(needs)}, text=True, capture_output=True)
-                self.assertEqual(r.returncode, code, r.stderr)
+                env = {**os.environ, 'NEEDS': json.dumps(needs), 'JOBS': '' if jobs is None else json.dumps(jobs)}
+                r = subprocess.run(['bash', '-c', filter_], env=env, text=True, capture_output=True)
+                self.assertEqual(r.returncode == 0, code == 0, r.stderr)  # jq exits 2 on an unreadable JOBS, still a failure
+
+    def test_rules_the_selector_would_reject_fail_the_guard(self):
+        for rules in ({'rules': [{'paths': ['*.md'], 'tier': ['show'], 'run': []}]}, {'rules': [{'paths': ['*.md'], 'tier': 'ship', 'run': ['nope']}]}):
+            self.rules(rules)
+            r = self.drift(workflow(MATCHING))
+            self.assertEqual(r.returncode, 1, r.stdout)
+            self.assertIn('rule 1 needs', r.stderr)
+
+    def test_an_old_workflow_without_changes_gets_a_clear_message(self):
+        old = workflow(MATCHING).split('  changes:')[0] + '  static:\n    if: github.event.pull_request.draft == false\n    steps: []\n'
+        r = self.drift(old)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('predates CI-44', r.stderr)
+
+    def test_a_missing_or_wrong_rules_file_fails(self):
+        (self.root / '.github/ci-paths.json').unlink()
+        self.assertIn('ci-paths.json is missing', self.drift(workflow(MATCHING)).stderr)
+        self.rules({'jobs': ['static', 'unit'], 'rules': []})
+        r = self.drift(workflow(MATCHING))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('but .github/ci-paths.json lists', r.stderr)
+
+    def test_the_select_step_and_changes_job_cannot_be_neutralised(self):
+        base = workflow(MATCHING)
+        cases = {'wrong draft if': ('  changes:\n    if: github.event.pull_request.draft == false\n', '  changes:\n    if: always()\n', 'job changes holds check steps and needs `if:'),
+                 'stage without needs': ('  unit:\n    needs: changes\n', '  unit:\n', 'job unit holds check steps and must need changes'),
+                 'select or true': ('tee -a "$GITHUB_OUTPUT"\n          else', 'tee -a "$GITHUB_OUTPUT" || true\n          else', 'the select step run must be exactly the canonical text'),
+                 'select tier ship': ("'tier=ask'", "'tier=ship'", 'the select step run must be exactly the canonical text'),
+                 'select head script': ('git show "$base:scripts/ci-select"', 'cat scripts/ci-select', 'the select step run must be exactly the canonical text'),
+                 'select env': ('BASE_REF: ${{ github.base_ref }}', 'BASE_REF: main', 'the select step env must be exactly'),
+                 'outputs': ('jobs: ${{ steps.select.outputs.jobs }}', 'jobs: ${{ \'["static"]\' }}', 'job changes must expose exactly the outputs'),
+                 'select if': ('      - id: select\n', '      - id: select\n        if: false\n', 'the select step sets if')}
+        for label, (old, new, message) in cases.items():
+            with self.subTest(label):
+                self.assertIn(old, base)
+                r = self.drift(base.replace(old, new, 1))
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn(message, r.stderr)
 
     def test_shell_directory_and_environment_overrides_fail_at_every_level(self):
         base = workflow(MATCHING)
         step = '        run: bash scripts/ci-local --ci --check lint\n'
-        job = '  unit:\n    if: github.event.pull_request.draft == false\n'
+        job = UNIT_HEAD
         head = 'jobs:\n'
         cases = {
             'step shell': (step, step + '        shell: sh\n', 'sets a shell other than bash'),

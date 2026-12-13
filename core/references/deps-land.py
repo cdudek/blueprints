@@ -41,11 +41,8 @@ def update_kind(pr):
     return "unknown"
 
 
-def owner_reason(pr, paths, root):
-    """Auto-merge only when both governance and changed paths prove eligibility."""
-    import fnmatch
-    import yaml
-
+def owner_reason(pr, paths, root, base):
+    """Auto-merge only when governance, the exact head's remote `ci` and the base's path rules prove eligibility."""
     if any(path.startswith('terraform/') or
            (path.startswith('.github/workflows/') and 'terraform' in path.lower()) for path in paths):
         return 'Terraform changes'
@@ -55,18 +52,20 @@ def owner_reason(pr, paths, root):
     config = root / 'sdlc.json'
     if config.exists() and json.loads(config.read_text()).get('tiers', False) is not False:
         return 'approval tiers enabled; owner must establish eligibility'
-    mapping = root / 'boundary-map.yaml'
-    if not mapping.exists(): return 'missing boundary map'
-    entries = yaml.safe_load(mapping.read_text())['entries']
-    for path in paths:
-        matched = [entry for entry in entries if not entry['select'].get('paths') or any(
-            fnmatch.fnmatchcase(path, pattern) for pattern in entry['select'].get('paths', []))]
-        if not matched: return 'unmapped path'
-        if any(entry['floor'] in ('Migrate', 'Answer') or set(entry['select']) - {'paths'} for entry in matched):
-            return 'changed-path class above Repair or uncertain selector'
-    declared = re.search(r'\*\*[^\n*]*(Undo|Repair|Migrate|Answer)\*\*', pr['body'])
-    if not declared or declared[1] not in ('Undo', 'Repair'):
-        return 'declared class above Repair or unknown'
+    # The `ci` check on this head is what the merge waits on; the local gate is not a substitute.
+    if not any(check.get('name') == 'ci' and check.get('conclusion') == 'SUCCESS' for check in pr.get('statusCheckRollup') or []):
+        return 'remote ci is not green on this head'
+    # CI-44: the same selector and rules the `changes` job uses, both from the base commit; a bot edit of either is a changed path, hence ask.
+    selector = subprocess.run(['git', 'show', f'{base}:scripts/ci-select'], cwd=root, text=True, capture_output=True)
+    if selector.returncode:
+        return 'path rules tier is ask: no selector on the base commit'
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.py') as file:
+        file.write(selector.stdout)
+        file.flush()
+        chosen = subprocess.run([sys.executable, '-I', file.name, '--base', base], cwd=root, text=True, capture_output=True)
+    tiers = [line[5:] for line in chosen.stdout.split('\n') if line.startswith('tier=')]
+    if chosen.returncode or tiers not in (['ship'], ['show']):
+        return 'path rules tier is ask'
     return ''
 
 
@@ -119,7 +118,7 @@ def main():
     worktrees = common.parent / ".worktrees"
     worktrees.mkdir(exist_ok=True)
     prs = gh_json("pr", "list", "--author", "app/dependabot", "--state", "open", "--limit", "1000",
-                  "--json", "number,title,body,labels,headRefOid,isDraft,url")
+                  "--json", "number,title,body,labels,headRefOid,baseRefName,isDraft,url")
     summary = []
     failed = False
     # Refresh default for each head: earlier merges can change the comparison base.
@@ -139,12 +138,17 @@ def main():
             sha = run("git", "rev-parse", "FETCH_HEAD", capture=True)
             if sha != pr["headRefOid"]:
                 raise RuntimeError("Dependabot head changed; rerun against fresh PR metadata")
+            # CI reads the path rules from the base tip, so judge the head against that same commit: a PR behind it is rebased first.
+            base = run("git", "rev-parse", f"origin/{pr['baseRefName']}", capture=True)
+            if run("git", "merge-base", base, sha, capture=True) != base:
+                summary.append(f"BEHIND {pr['url']}: run `gh pr update-branch {number} --rebase`, wait for ci, then rerun")
+                continue
             run("git", "worktree", "add", "--detach", str(work), sha)
             created = True
             keep_worktree = True
-            files = gh_json("api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/pulls/{number}/files")
-            paths = [path for page in files for file in page for path in
-                     [file["filename"], file.get("previous_filename", file["filename"])]]
+            # The PR files API stops at 3,000 files; Git sees every path, both sides of a rename, NUL-delimited.
+            paths = run("git", "diff", "--name-only", "--no-renames", "--ignore-submodules=none", "-z", base, sha, capture=True).split("\0")
+            paths = [path for path in paths if path]
             add_contract(pr, paths, root)
             if INSTALL:
                 run("bash", "-euo", "pipefail", "-c", INSTALL, cwd=work)
@@ -154,10 +158,10 @@ def main():
             if kind != "minor/patch":
                 summary.append(f"OWNER ({kind}; gate passed) {pr['url']}")
                 continue
-            latest = gh_json('pr', 'view', number, '--json', 'body,labels,headRefOid')
+            latest = gh_json('pr', 'view', number, '--json', 'body,labels,headRefOid,statusCheckRollup')
             if latest['headRefOid'] != sha:
                 raise RuntimeError('PR head changed after the gate; rerun locally')
-            reason = owner_reason(latest, paths, work)
+            reason = owner_reason(latest, paths, work, base)
             if reason:
                 summary.append(f"OWNER ({reason}; gate passed) {pr['url']}")
                 keep_worktree = True

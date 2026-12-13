@@ -1,0 +1,10 @@
+{"rules": [
+  {"paths":["CLAUDE.md","*/CLAUDE.md","AGENTS.md","*/AGENTS.md"],"tier":"show","run":[]},
+  {"paths":[".claude/hooks/*",".claude/settings.json"],"tier":"ask","run":"all"},
+  {"paths":[".factory/factory.yaml"],"tier":"ask","run":[]},
+  {"paths":["changes/*","specs/*",".factory/*",".claude/plans/*","*.md","docs/*.png","docs/*.jpg","docs/*.svg"],"tier":"ship","run":[]},
+  {"paths":["terraform/*","db/migrate/*","db/schema.rb","db/structure.sql"],"tier":"ask","run":"all"},
+  {"paths":["Dockerfile*","Gemfile","Gemfile.lock","package.json","config/*","bin/*","scripts/*"],"tier":"show","run":"all"},
+  {"paths":["spec/*","test/*"],"tier":"ship","run":["static","unit"]},
+  {"paths":["app/*","lib/*"],"tier":"show","run":"all"}
+]}

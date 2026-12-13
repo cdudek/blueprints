@@ -1,0 +1,11 @@
+{"rules": [
+  {"paths":["CLAUDE.md","*/CLAUDE.md","AGENTS.md","*/AGENTS.md"],"tier":"show","run":[]},
+  {"paths":[".claude/hooks/*",".claude/settings.json"],"tier":"ask","run":"all"},
+  {"paths":[".factory/factory.yaml"],"tier":"ask","run":[]},
+  {"paths":["changes/*","specs/*",".factory/*",".claude/plans/*","*.md","docs/*.png","docs/*.jpg","docs/*.svg"],"tier":"ship","run":[]},
+  {"paths":["terraform/*","alembic/*","migrations/*"],"tier":"ask","run":"all"},
+  {"paths":["Dockerfile*","pyproject.toml","uv.lock","scripts/*"],"tier":"show","run":"all"},
+  {"paths":["tests/fixtures/gates/*"],"tier":"show","run":["static","extras"]},
+  {"paths":["tests/*"],"tier":"ship","run":["static","unit"]},
+  {"paths":["src/*"],"tier":"show","run":"all"}
+]}
