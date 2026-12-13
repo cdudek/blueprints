@@ -1,10 +1,12 @@
 # Consumer workflow template: copy to .github/workflows/ci.yml; change only the marked SLOT lines.
 # Runs only on ready (non-draft) pull requests, never on push. `ci` is the one required check.
-# Four jobs run in parallel, one per stage: `static`, `unit`, `build` (build, then e2e-smoke) and `extras`.
+# `changes` first picks the jobs and the tier from .github/ci-paths.json (CI-44) and runs docs-format and docs-links, so a
+# docs-only change needs no toolchain. Then up to four jobs run in parallel, one per stage: `static`, `unit`, `build` (build,
+# then e2e-smoke) and `extras`; a job the rules did not select is skipped, and `ci` requires exactly that.
 # Inside a job every check is its own step: `name:` is a human label, `run:` is `scripts/ci-local --ci --check <id>`,
 # and `if: !cancelled()` keeps one failure from hiding the other steps. Stage contents are in ci.md (CI-43).
-# The step ids must equal CHECK_NAMES (plus docs-format and docs-links) minus LOCAL_ONLY_CHECKS, each in the job of
-# its CHECK_STAGES entry; `python3 scripts/ci-workflow-drift.py` enforces it from the repo's workflow-lint check.
+# The step ids must equal CHECK_NAMES (plus docs-format and docs-links, which sit in `changes`) minus LOCAL_ONLY_CHECKS,
+# each in the job of its CHECK_STAGES entry; `python3 scripts/ci-workflow-drift.py` enforces it from the repo's workflow-lint check.
 # The tool-install steps are identical in every repo: change them here first, then copy.
 name: CI
 
@@ -21,8 +23,50 @@ permissions:
   contents: read
 
 jobs:
-  static:
+  # CI-44: the draft check lives here only. The rules and scripts/ci-select come from the BASE commit, so a PR cannot relabel
+  # its own paths. `jobs` lists the stage jobs to run, `tier` is ship, show or ask; the agent that arms auto-merge reads the tier.
+  changes:
     if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      CI_LOCAL_BASE_REF: origin/${{ github.base_ref }}
+    outputs:
+      jobs: ${{ steps.select.outputs.jobs }}
+      tier: ${{ steps.select.outputs.tier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Without a selector on the base (the PR that adopts CI-44) every job runs and the tier is ask.
+      # SLOT jobs: the stage jobs this repo has, in the order static, unit, build, extras.
+      - id: select
+        name: Select jobs and tier (CI-44)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          base=$(git merge-base "origin/$BASE_REF" HEAD)
+          if git cat-file -e "$base:scripts/ci-select" 2>/dev/null; then
+            git show "$base:scripts/ci-select" > "$RUNNER_TEMP/ci-select"
+            python3 -I "$RUNNER_TEMP/ci-select" --base "$base" | tee -a "$GITHUB_OUTPUT"
+          else
+            printf '%s\n' 'jobs=["static","unit","build","extras"]' 'tier=ask' | tee -a "$GITHUB_OUTPUT"
+          fi
+      # The runner adds these two to every repo's CHECK_NAMES; they run here so a docs-only change skips every stage job.
+      - name: Docs format
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci-local --ci --check docs-format
+      - name: Docs links
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci-local --ci --check docs-links
+
+  static:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs || '[]'), 'static')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # SLOT permissions: add `packages: read` when the repo installs from GitHub Packages.
@@ -82,16 +126,10 @@ jobs:
       - name: Workflow lint (actionlint, zizmor)
         if: ${{ !cancelled() }}
         run: bash scripts/ci-local --ci --check workflow-lint
-      # The runner adds these two to every repo's CHECK_NAMES.
-      - name: Docs format
-        if: ${{ !cancelled() }}
-        run: bash scripts/ci-local --ci --check docs-format
-      - name: Docs links
-        if: ${{ !cancelled() }}
-        run: bash scripts/ci-local --ci --check docs-links
 
   unit:
-    if: github.event.pull_request.draft == false
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs || '[]'), 'unit')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # SLOT permissions: add `packages: read` when the repo installs from GitHub Packages.
@@ -124,7 +162,8 @@ jobs:
         run: bash scripts/ci-local --ci --check unit
 
   build:
-    if: github.event.pull_request.draft == false
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs || '[]'), 'build')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # SLOT permissions: add `packages: read` when the repo installs from GitHub Packages.
@@ -150,7 +189,8 @@ jobs:
         run: bash scripts/ci-local --ci --check e2e-smoke
 
   extras:
-    if: github.event.pull_request.draft == false
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs || '[]'), 'extras')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # SLOT permissions: add `packages: read` when the repo installs from GitHub Packages.
@@ -179,17 +219,19 @@ jobs:
   # The required check. Never skipped: a skipped required check counts as passed, so a draft would merge unchecked.
   ci:
     name: ci
-    needs: [static, unit, build, extras]
+    needs: [changes, static, unit, build, extras]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
-      # The job list in `want` is literal and sorted, so a job dropped from `needs` fails here. ci-workflow-drift.py
-      # enforces this exact text and that list (its failure message prints the expected text).
+      # The job list in `want` is literal and sorted, so a job dropped from `needs` fails here. It passes only when `changes`
+      # succeeded, every job it selected succeeded and every job it did not select was skipped. ci-workflow-drift.py enforces
+      # this exact text and that list (its failure message prints the expected text).
       - env:
           NEEDS: ${{ toJSON(needs) }}
           DRAFT: ${{ github.event.pull_request.draft }}
+          JOBS: ${{ needs.changes.outputs.jobs }}
         run: |
           if [ "$DRAFT" = true ]; then echo "draft: CI runs once the PR is ready"; exit 1; fi
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -e --argjson want '["build","extras","static","unit"]' '([keys[]] | sort) == $want and all(.[]; .result == "success")' >/dev/null
+          echo "$NEEDS" | jq -e --argjson want '["build","changes","extras","static","unit"]' --argjson jobs "$JOBS" '([keys[]] | sort) == $want and .changes.result == "success" and ($jobs - $want == []) and all(to_entries[] | select(.key != "changes"); .value.result == (if (.key | IN($jobs[])) then "success" else "skipped" end))' >/dev/null
