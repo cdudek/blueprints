@@ -21,6 +21,8 @@ Reads the REPO CONFIG of scripts/ci-local, .github/ci-paths.json and .github/wor
 Wire it into the repo's workflow-lint check, next to actionlint and zizmor.
 """
 import argparse
+import importlib.machinery
+import importlib.util
 import json
 import re
 import subprocess
@@ -41,13 +43,17 @@ JOB_IF = "github.event.pull_request.draft == false"
 STAGE_IF = "contains(fromJSON(needs.changes.outputs.jobs || '[]'), '{job}')"
 SELECT_ENV = {"BASE_REF": "${{ github.base_ref }}"}
 SELECT_OUTPUTS = {"jobs": "${{ steps.select.outputs.jobs }}", "tier": "${{ steps.select.outputs.tier }}"}
-# The one canonical text of the select step run; {all} is the compact JSON list of the stage jobs.
+# The one canonical text of the select step run; {all} is the compact JSON list of the stage jobs. A change to the workflow or the
+# rules runs every stage of this workflow as ask, because the base rules do not know a changed stage list.
 SELECT_RUN = (
     "set -euo pipefail",
     'base=$(git merge-base "origin/$BASE_REF" HEAD)',
     'if git cat-file -e "$base:scripts/ci-select" 2>/dev/null; then',
     'git show "$base:scripts/ci-select" > "$RUNNER_TEMP/ci-select"',
-    'python3 -I "$RUNNER_TEMP/ci-select" --base "$base" | tee -a "$GITHUB_OUTPUT"',
+    'out=$(python3 -I "$RUNNER_TEMP/ci-select" --base "$base")',
+    'if [ -n "$(git diff --name-only "$base" HEAD -- .github/workflows .github/ci-paths.json)" ]; then '
+    "out=$(printf '%s\\n' 'jobs={all}' 'tier=ask'); fi",
+    'printf \'%s\\n\' "$out" | tee -a "$GITHUB_OUTPUT"',
     "else",
     "printf '%s\\n' 'jobs={all}' 'tier=ask' | tee -a \"$GITHUB_OUTPUT\"",
     "fi",
@@ -64,7 +70,7 @@ GATE_ENV = {"NEEDS": "${{ toJSON(needs) }}", "DRAFT": "${{ github.event.pull_req
 GATE_RUN = (
     'if [ "$DRAFT" = true ]; then echo "draft: CI runs once the PR is ready"; exit 1; fi',
     """echo "$NEEDS" | jq -r 'to_entries[] | "\\(.key): \\(.value.result)"'""",
-    """echo "$NEEDS" | jq -e --argjson want '{want}' --argjson jobs "$JOBS" '([keys[]] | sort) == $want and .changes.result == "success" and ($jobs - $want == []) and all(to_entries[] | select(.key != "changes"); .value.result == (if (.key | IN($jobs[])) then "success" else "skipped" end))' >/dev/null""",
+    """echo "$NEEDS" | jq -e --argjson want '{want}' --argjson jobs "$JOBS" '([keys[]] | sort) == $want and .changes.result == "success" and ($jobs - ($want - ["changes"]) == []) and all(to_entries[] | select(.key != "changes"); .value.result == (if (.key | IN($jobs[])) then "success" else "skipped" end))' >/dev/null""",
 )
 DUMP = 'echo "${CHECK_NAMES[*]:-}"; echo "${CHECK_STAGES[*]:-}"; echo "${LOCAL_ONLY_CHECKS[*]:-}"'
 
@@ -87,17 +93,21 @@ def read_config(script):
 
 
 def stage_jobs(root):
-    """The stage jobs named by the rules file (default static, unit, build, extras); ValueError when it is unreadable."""
-    try:
-        data = json.loads((root / RULES).read_text())
-    except OSError:
+    """The stage jobs named by the rules file (default static, unit, build, extras); ValueError when it is invalid.
+
+    The selector (scripts/ci-select) validates the rules itself, so a rule it would reject cannot land."""
+    if not (root / RULES).exists():
         raise ValueError(f"{RULES} is missing: CI-44 needs the path rules (see the stack example next to ci.yml)")
-    except json.JSONDecodeError as error:
-        raise ValueError(f"{RULES} is not JSON: {error}")
-    jobs = data.get("jobs", STAGE_JOBS) if isinstance(data, dict) else None
-    if not (isinstance(jobs, list) and jobs and all(isinstance(job, str) for job in jobs)):
-        raise ValueError(f"{RULES} must be an object whose optional `jobs` is a nonempty list of names")
-    return jobs
+    selector = root / "scripts/ci-select"
+    if not selector.exists():
+        raise ValueError("scripts/ci-select is missing: copy it from core/references/ci-select.py")
+    loader = importlib.machinery.SourceFileLoader("ci_select", str(selector))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    try:
+        return module.load(None, str(root / RULES))[0]
+    except module.Unreadable as error:
+        raise ValueError(str(error))
 
 
 def lenient(value):

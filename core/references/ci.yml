@@ -41,7 +41,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Without a selector on the base (the PR that adopts CI-44) every job runs and the tier is ask.
+      # Without a selector on the base (the PR that adopts CI-44) every job runs and the tier is ask. So does an edit to the workflow or
+      # the rules, which can change the stage list the base rules do not know: every stage of this workflow runs.
       # SLOT jobs: the stage jobs this repo has, in the order static, unit, build, extras.
       - id: select
         name: Select jobs and tier (CI-44)
@@ -52,7 +53,9 @@ jobs:
           base=$(git merge-base "origin/$BASE_REF" HEAD)
           if git cat-file -e "$base:scripts/ci-select" 2>/dev/null; then
             git show "$base:scripts/ci-select" > "$RUNNER_TEMP/ci-select"
-            python3 -I "$RUNNER_TEMP/ci-select" --base "$base" | tee -a "$GITHUB_OUTPUT"
+            out=$(python3 -I "$RUNNER_TEMP/ci-select" --base "$base")
+            if [ -n "$(git diff --name-only "$base" HEAD -- .github/workflows .github/ci-paths.json)" ]; then out=$(printf '%s\n' 'jobs=["static","unit","build","extras"]' 'tier=ask'); fi
+            printf '%s\n' "$out" | tee -a "$GITHUB_OUTPUT"
           else
             printf '%s\n' 'jobs=["static","unit","build","extras"]' 'tier=ask' | tee -a "$GITHUB_OUTPUT"
           fi
@@ -234,4 +237,4 @@ jobs:
         run: |
           if [ "$DRAFT" = true ]; then echo "draft: CI runs once the PR is ready"; exit 1; fi
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -e --argjson want '["build","changes","extras","static","unit"]' --argjson jobs "$JOBS" '([keys[]] | sort) == $want and .changes.result == "success" and ($jobs - $want == []) and all(to_entries[] | select(.key != "changes"); .value.result == (if (.key | IN($jobs[])) then "success" else "skipped" end))' >/dev/null
+          echo "$NEEDS" | jq -e --argjson want '["build","changes","extras","static","unit"]' --argjson jobs "$JOBS" '([keys[]] | sort) == $want and .changes.result == "success" and ($jobs - ($want - ["changes"]) == []) and all(to_entries[] | select(.key != "changes"); .value.result == (if (.key | IN($jobs[])) then "success" else "skipped" end))' >/dev/null

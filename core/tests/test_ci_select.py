@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 SELECT = ROOT / 'references/ci-select.py'
 ALL = ['static', 'unit', 'build', 'extras']
@@ -147,6 +149,55 @@ class SelectTest(unittest.TestCase):
                 self.assertEqual((jobs, tier), ([], 'show'))
                 self.assertEqual(self.select('unrecognised.config', base=base)[1], 'ask')
                 self.assertEqual(self.select('.claude/settings.json', base=base), (ALL, 'ask'))
+                self.assertEqual(self.select('terraform/README.md', base=base), (ALL, 'ask'))
+
+    def test_the_stack_examples_send_each_test_to_the_job_that_runs_it(self):
+        cases = {'nextjs': {'e2e/checkout.test.ts': 'build', 'tests/e2e/checkout.spec.ts': 'build'},
+                 'fastapi': {'tests/fixtures/gates/case.py': 'extras'}}
+        for stack, paths in cases.items():
+            self.write('.github/ci-paths.json', (ROOT.parent / stack / 'references/ci-paths.json').read_text())
+            self.git('commit', '-am', stack)
+            base = self.git('rev-parse', 'HEAD')
+            for path, job in paths.items():
+                with self.subTest(stack=stack, path=path):
+                    jobs, tier = self.select(path, base=base)
+                    self.assertIn(job, jobs)
+                    self.assertNotEqual(tier, 'ask')
+
+    def test_terraform_is_ask_even_where_a_broader_rule_matches_first(self):
+        self.assertEqual(self.select('terraform/README.md'), (ALL, 'ask'))
+
+    def test_a_submodule_set_to_ignore_all_still_counts(self):
+        self.git('config', 'diff.ignoreSubmodules', 'all')
+        self.write('README.md', 'changed\n')
+        self.git('update-index', '--add', '--cacheinfo', f'160000,{self.base},vendor/dep')
+        self.git('add', 'README.md')
+        self.git('commit', '-m', 'bump')
+        self.assertEqual(self.select(), (ALL, 'ask'))
+
+    def test_a_malformed_tier_falls_back_instead_of_crashing(self):
+        for tier in (['show'], {'a': 1}, None):
+            self.write('.github/ci-paths.json', json.dumps({'rules': [{'paths': ['*.md'], 'tier': tier, 'run': []}]}))
+            self.git('commit', '-am', 'bad tier')
+            self.assertEqual(self.select('docs/x.md', base=self.git('rev-parse', 'HEAD')), (ALL, 'ask'))
+
+    def test_a_workflow_or_rules_edit_runs_every_stage_of_the_running_workflow(self):
+        # The base rules list two stages; the proposed workflow has four, so the select step must not trust the selector's list.
+        workflow = yaml.safe_load((ROOT / 'references/ci.yml').read_text())
+        step = next(s for s in workflow['jobs']['changes']['steps'] if s.get('id') == 'select')
+        self.write('.github/ci-paths.json', json.dumps({'jobs': ['static', 'unit'], 'rules': []}))
+        self.write('scripts/ci-select', SELECT.read_text())
+        self.git('add', '.')
+        self.git('commit', '-m', 'base with two stages')
+        self.git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+        self.write('.github/workflows/ci.yml', 'name: CI\n')
+        self.git('add', '.')
+        self.git('commit', '-m', 'add stages')
+        output = self.work / 'out'
+        env = {**self.env, 'BASE_REF': 'main', 'RUNNER_TEMP': self.temp.name, 'GITHUB_OUTPUT': str(output)}
+        r = subprocess.run(['bash', '-c', step['run']], cwd=self.work, env=env, text=True, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(output.read_text().splitlines(), ['jobs=["static","unit","build","extras"]', 'tier=ask'])
 
 
 if __name__ == '__main__':

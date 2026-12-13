@@ -71,8 +71,14 @@ for clean_path in "${CI_LOCAL_CLEAN_PATHS[@]+"${CI_LOCAL_CLEAN_PATHS[@]}"}"; do
   esac
   rm -rf -- "$clean_path"
 done
-# Shared runner: validate the runtime before dependencies, checks or GitHub calls.
-if [[ -f .nvmrc || -f package.json ]]; then
+# Shared runner: validate the runtime before dependencies, checks or GitHub calls. The Python-only docs checks need no Node, so
+# the `changes` job (no toolchain yet) can run them on a repo pinned to another major.
+node_needed=true
+if (( ${#only[@]} > 0 )); then
+  node_needed=false
+  for check in "${only[@]}"; do if ! has "$check" docs-format docs-links; then node_needed=true; fi; done
+fi
+if [[ $node_needed == true && ( -f .nvmrc || -f package.json ) ]]; then
   if ! command -v node >/dev/null 2>&1; then
     echo 'ci-local needs Node from .nvmrc/engines; Node is missing. Run `nvm use`.' >&2
     exit 1
@@ -127,6 +133,8 @@ if [[ -d node_modules ]]; then ln -s "$PWD/node_modules" "$CI_LOCAL_BASE_TREE/no
 # CI selected never skips itself here. No selector or rules on the base (the adoption PR), or any error: the full gate.
 docs_only=false
 if [[ -f $CI_LOCAL_BASE_TREE/scripts/ci-select ]] && selection=$(python3 -I "$CI_LOCAL_BASE_TREE/scripts/ci-select" --base "$base_sha" 2>/dev/null) && grep -qx 'jobs=\[\]' <<<"$selection"; then docs_only=true; fi
+# `changes` already picked the jobs, so an explicit --ci --check runs the named check or fails, never SKIP-and-pass.
+if [[ $ci == true ]] && (( ${#only[@]} > 0 )); then docs_only=false; fi
 # Whole-harness audits need every checker even for a documentation-only comparison.
 case ${CI_LOCAL_FULL_SUITE:-0} in
   0) ;;
