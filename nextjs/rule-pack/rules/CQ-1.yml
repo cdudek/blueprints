@@ -1,0 +1,19 @@
+id: CQ-1
+language: Tsx
+severity: error
+metadata:
+  scope: production
+message: >-
+  CQ-1: typeof check used to find out what a value is. Fix: parse untrusted input once at the
+  edge with a schema (STR-9) and keep the narrow type; existence probes such as typeof document
+  are allowed.
+rule:
+  any:
+    - pattern: typeof $X === $T
+    - pattern: typeof $X !== $T
+    - pattern: typeof $X == $T
+    - pattern: typeof $X != $T
+constraints:
+  X:
+    not:
+      regex: ^(window|document|navigator|process|globalThis|self|global|require|module|exports|Buffer|fetch|crypto|performance|localStorage|sessionStorage|location|history)$

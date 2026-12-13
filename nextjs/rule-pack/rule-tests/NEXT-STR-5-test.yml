@@ -1,0 +1,5 @@
+id: NEXT-STR-5
+valid:
+  - import 'server-only';
+invalid:
+  - "'use server';"

@@ -1,0 +1,23 @@
+id: DSG-7-arbitrary
+language: Tsx
+severity: error
+metadata:
+  scope: non-ui
+message: >-
+  DSG-7: an arbitrary Tailwind value (w-[2rem], bg-[#fff]) outside the ui leaf. Features use the
+  tokens of the theme. Fix: use a utility from the scale, or add the token to the ui leaf.
+rule:
+  kind: string_fragment
+  regex: (^|\s)([a-z0-9-]+:)*-?[a-z][a-z0-9]*(-[a-z0-9]+)*-\[[^\]\s]+\]
+  inside:
+    stopBy: end
+    any:
+      - kind: jsx_attribute
+        has:
+          kind: property_identifier
+          regex: ^(className|class)$
+      - kind: call_expression
+        has:
+          field: function
+          kind: identifier
+          regex: ^(cn|clsx|cva|twMerge|twJoin|classNames|tw)$

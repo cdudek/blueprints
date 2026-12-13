@@ -1,0 +1,13 @@
+id: CQ-9
+valid:
+  - "const r = xs.reduce((acc, x) => { acc.push(x); return acc; }, []);"
+  # Linear work on the element, not a copy of the accumulator.
+  - "const n = xs.reduce((n, s) => n + s.slice(0, 3).length, 0);"
+  - "const r = xs.reduce((acc, s) => { acc.push(...s.parts); return acc; }, []);"
+  - "const t = xs.reduce((n, s) => n + s.concat(other).length, 0);"
+invalid:
+  - "const r = xs.reduce((acc, x) => ({ ...acc, [x]: 1 }), {});"
+  - const r = xs.reduce((acc, x) => acc.concat(x), []);
+  - "const r = xs.reduce((acc: number[], x) => { return [...acc, x]; }, []);"
+  - "const r = xs.reduce((acc, x) => Object.assign({}, acc, x), {});"
+  - "const r = xs.reduce(function (acc, x) { return acc.slice().concat(x); }, []);"

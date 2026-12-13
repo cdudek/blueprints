@@ -1,0 +1,15 @@
+id: NEXT-STR-1
+language: Tsx
+severity: error
+metadata:
+  scope: delivery-pages
+message: >-
+  NEXT-STR-1: a Server Component fetches the app's own API. Server Components call operations
+  directly. Fix: call the module's server-door function instead of fetch("/api/...").
+rule:
+  any:
+    - pattern: fetch($URL)
+    - pattern: fetch($URL, $$$)
+constraints:
+  URL:
+    regex: ^[`"'](\$\{[^}]*\})?/api/

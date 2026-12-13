@@ -1,0 +1,5 @@
+id: STR-2
+valid:
+  - export { a, b } from './x';
+invalid:
+  - export * from './x';

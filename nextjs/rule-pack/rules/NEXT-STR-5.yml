@@ -1,0 +1,12 @@
+id: NEXT-STR-5
+language: Tsx
+severity: error
+metadata:
+  scope: module-surface
+message: >-
+  NEXT-STR-5: "use server" in a module door or service. A module server door uses `import
+  "server-only"`, not "use server"; "use server" is only for callable action files. Fix: remove
+  the directive and add `import "server-only";` (server door and service) or drop it (public door).
+rule:
+  kind: expression_statement
+  regex: ^["']use server["']

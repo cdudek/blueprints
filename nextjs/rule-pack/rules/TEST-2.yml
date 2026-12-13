@@ -1,0 +1,20 @@
+id: TEST-2
+language: Tsx
+severity: error
+metadata:
+  scope: tests-unguarded
+message: >-
+  TEST-2: a test reads a source file from disk. A test runs real code: render the component, call
+  the function, hit the route. Grepping a file for a string is not a test. Fix: call the code and
+  assert on its result. A scan of the whole tree is allowed only in a named guard test
+  (*.guard.test.ts, TEST-8). Reading a fixture or a temp file is fine.
+rule:
+  any:
+    - pattern: $FN($PATH)
+    - pattern: $FN($PATH, $$$REST)
+constraints:
+  FN:
+    regex: (^|\.)(readFileSync|readFile|readdirSync|readdir|globSync|glob)$
+  PATH:
+    # The argument names a source file: an extension of code or a stylesheet, anywhere in the path.
+    regex: \.(tsx?|jsx?|mjs|cjs|css)\b

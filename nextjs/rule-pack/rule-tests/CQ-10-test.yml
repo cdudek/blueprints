@@ -1,0 +1,6 @@
+id: CQ-10
+valid:
+  - const o = { a, ...rest };
+invalid:
+  - "const o = { a, ...(cond ? { b } : {}) };"
+  - const o = { a, ...(cond && { b }) };

@@ -1,0 +1,14 @@
+id: NEXT-UI-2
+language: Tsx
+severity: error
+metadata:
+  scope: ui
+message: >-
+  NEXT-UI-2: the UI reads the environment (process.env, import.meta.env). Components get text and
+  data as props. Fix: read the value in the caller and pass it in. (Imports are checked by
+  scripts/checks/arch-check.mjs: another leaf, a module, the app or a package outside the leaf's
+  allowed_packages in architecture.yaml.)
+rule:
+  any:
+    - pattern: process.env
+    - pattern: import.meta.env

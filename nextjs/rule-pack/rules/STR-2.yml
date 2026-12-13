@@ -1,0 +1,9 @@
+id: STR-2
+language: Tsx
+severity: error
+message: >-
+  STR-2: wildcard re-export. A door lists, by name, everything other code may use. Fix: re-export
+  each name explicitly (export { a, b } from "./file"), with `type` for types.
+rule:
+  kind: export_statement
+  regex: ^export\s*\*

@@ -1,0 +1,44 @@
+# The STR-3 policy file (ARCH-1). The checks in scripts/checks read every folder, door and package
+# list from here; none keeps its own. Adapt the paths to the repo, then run install.sh.
+version: 1
+
+# Delivery layer (STR-16): translates the request, calls a module's door, owns no rule.
+# Not a module, so it has no door and nothing may depend on it. Root `app/` or `src/app`.
+delivery:
+  - name: app
+    path: app
+    # Reason: pages and route handlers call the module's server door.
+    may_depend_on: [orders]
+
+modules:
+  - name: orders
+    path: features/orders   # or src/modules/orders: the folder is yours
+    # The server door starts with import "server-only" (NEXT-STR-2); the public door is browser-safe.
+    door:
+      server: features/orders/server.ts
+      public: features/orders/public.ts
+    may_depend_on: []
+
+# Leaves (ARCH-3). A leaf named `ui` (or with `role: ui`) is the UI leaf (DSG-7, NEXT-UI-2).
+# allowed_packages is the explicit package allowlist: a file of the leaf may import nothing else.
+# `io: true` marks a leaf that may do I/O (STR-18 skips it).
+shared:
+  - name: ui
+    path: ui
+    may_depend_on: []
+    allowed_packages: [react, react-dom, clsx]
+
+# The one file that reads process.env (STR-9). Omit it and every read is a finding.
+env_reader: shared/env.ts
+
+# Optional. Folders whose files must start with import "server-only" (NEXT-STR-3), besides every
+# *.service.ts and *.repository.ts in a module: the database, network providers.
+# server_only: [db, clients]
+
+# Optional. Folders of tests that do not end in .test or .spec (e2e/ specs are found by suffix).
+# test_paths: [e2e]
+
+# Files outside the areas that the check knows about (NEXT-ARCH-2): test support. Root
+# *.config.ts files (next.config.ts, vitest.config.ts) need no entry.
+tooling:
+  - path: tests/stubs

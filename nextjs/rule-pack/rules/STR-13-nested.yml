@@ -1,0 +1,11 @@
+id: STR-13-nested
+language: Tsx
+severity: error
+message: >-
+  STR-13: transaction opened inside a transaction callback. Fix: the outer service operation owns
+  the one transaction; pass it down to the callee instead of opening another.
+rule:
+  pattern: $DB.transaction($$$)
+  has:
+    stopBy: end
+    pattern: $INNER.transaction($$$)

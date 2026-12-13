@@ -1,0 +1,6 @@
+id: STR-16
+valid:
+  - import { getOrder } from '@/modules/orders/server';
+invalid:
+  - import { db } from '@/db';
+  - import { rows } from '@/modules/orders/orders.repository';

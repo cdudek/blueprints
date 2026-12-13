@@ -1,0 +1,6 @@
+id: NEXT-STR-1
+valid:
+  - const r = await fetch('https://example.com/x');
+invalid:
+  - const r = await fetch('/api/orders');
+  - const r = await fetch(`${base}/api/orders`);

@@ -1,0 +1,20 @@
+id: CQ-2
+valid:
+  - "function f(x: unknown): x is Foo { return true; }"
+  - "function f(x: unknown): asserts x is Foo {}"
+  - "const f = (v: unknown, w: string): v is Foo => true;"
+  - "function f(x: string): string { return x; }"
+  - "try { f(); } catch (e: unknown) { g(e); }"
+  - "class E extends Error { cause: unknown; }"
+invalid:
+  - "function f(x: unknown) { return x; }"
+  - "function f(x: object) { return x; }"
+  # Only the subject of the predicate is exempt: the second parameter is a contract too.
+  - "function f(x: unknown, other: unknown): x is Foo { return true; }"
+  - "const f = (v: unknown, w: object): v is Foo => true;"
+  - "function f(x: string): unknown { return x; }"
+  - "function f(x: string): object { return x; }"
+  - type Bag = Record<string, unknown>;
+  - type Bag = Record<string, any>;
+  - "type Bag = { [key: string]: unknown };"
+  - type Any = unknown;
