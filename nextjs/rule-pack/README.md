@@ -25,9 +25,12 @@ bash nextjs/rule-pack/install.sh <path-to-repo>
 The installer needs a git repo with `package.json`, `tsconfig.json`, `architecture.yaml` and the blueprint [`scripts/ci-local`](../../core/references/ci-local.sh). It:
 
 1. Copies `scripts/checks/`, `rules/`, `rule-tests/` and `sgconfig.yml`. It stops if the repo has a different `sgconfig.yml`.
-2. Adds the package scripts `arch`, `slop` and `repo`, and the dev dependencies `@ast-grep/cli`, `archunit`, `yaml` and `typescript` (`--skip-deps` leaves them to you).
+2. Adds the package scripts `arch`, `slop` and `repo`, and the dev dependencies of `@ast-grep/cli`, `archunit`, `yaml` and `typescript` that the repo does not have yet (a pinned one is never bumped; `--skip-deps` leaves all to you).
 3. Appends `arch slop repo` to the single-line arrays of the `REPO CONFIG` block (names, commands, and tools and stages when they are set). A check with the same name is left alone.
-4. Writes `.fitness/baseline.json` with today's violations (`--no-baseline` skips it).
+4. Adds one step per new check to the `static` job of `.github/workflows/ci.yml` when it exists (CI-43: the drift guard fails the repo's `workflow-lint` when `ci-local` has a check the workflow has no step for). Without that file it prints the step to add.
+5. Writes `.fitness/baseline.json` with today's violations (`--no-baseline` skips it), then runs each check once. It exits non-zero when one is still red: NEXT-STR-3, cycles and NEXT-ARCH-2 are never baselined, so a repo that has one must fix it before the gate can pass.
+
+Running it again is a no-op: the copies are replaced, an existing baseline section and an existing step are kept.
 
 Then run `scripts/ci-local --check arch --check slop --check repo`, and commit the pack, the `ci-local` change and the baseline in one PR: baseline first, gate second, both in one change ([ARCH-12](../../core/references/architecture.md)). Add `rules/*`, `rule-tests/*`, `sgconfig.yml` and `.fitness/*` to the repo's `.github/ci-paths.json` as code that runs every job ([CI-44](../../core/references/ci.md)).
 
@@ -104,7 +107,7 @@ Runs `ast-grep test` first (a rule that fails its own fixtures fails the check),
 | TEST-9, NEXT-TEST-1 | A `*.rules.ts` has its unit test; a test sits beside the source it tests (for the folders of the policy) | [testing](../../core/references/testing.md), [Next.js testing](../../nextjs/references/testing.md) |
 | ARCH-11 | `decision4` in a workflow, `package.json` or `architecture.yaml` | [architecture](../../core/references/architecture.md) |
 
-STK-22 (the Node LTS pin) is not in the pack: a frozen list of supported majors goes stale. Read the dated release schedule in [sources](../../core/references/sources.md) and add the check to the repo.
+STK-22 (the Node LTS pin) is not in the pack: a frozen list of supported majors goes stale. Read the dated release schedule in [sources](../../core/references/sources.md) and add the check to the repo. (The blueprint runner [`ci-local.sh`](../../core/references/ci-local.sh) still carries its own list of Node majors; that is the runner's, not the pack's.)
 
 ## How the baseline works
 
@@ -137,6 +140,6 @@ Keep rule messages generic: no project folder, no product word.
 
 ## Proof and limits
 
-`bash nextjs/rule-pack/tests/run.sh` runs the library tests, the ast-grep fixtures, the installer and the checks against a sample app (`features/` and a root `app/`, no `src/`) that must report nothing, and against the same sample with seeded violations that must fail on exactly the seeded rules. It installs its own dependencies unless `PACK_NODE_MODULES` points at a `node_modules` with `@ast-grep/cli`, `archunit`, `yaml` and `typescript`.
+`bash nextjs/rule-pack/tests/run.sh` runs the library tests, the ast-grep fixtures, the installer and the checks against a sample app (`features/` and a root `app/`, no `src/`) that must report nothing, and against the same sample with seeded violations that must fail on exactly the seeded rules. It installs its own dependencies unless `PACK_NODE_MODULES` points at a `node_modules` with `@ast-grep/cli`, `archunit`, `yaml` and `typescript`. Last run with `@ast-grep/cli` 0.51.4, `archunit` 2.5.5 and `typescript` 7.0.2, and again against a fresh install of the latest. The installer's dependency step (`pnpm add -D ...`) is not run by `tests/run.sh`, which passes `--skip-deps`; the sample is committed under `tests/fixtures/` because the proof has to be reproducible.
 
 Known limits: ast-grep sees syntax, not types, so a rule is a predicate on shape (CQ-9-chain cannot tell a large array from a small one). `.ts` files are parsed as TSX, so `<T>x` assertions are not seen. Import specifiers are read with a regular expression, not a parser, and `baseUrl` resolution is the first path segment only. `tsc --showConfig` is the project source; a repo with several tsconfigs is read through `tsconfig.json` alone.

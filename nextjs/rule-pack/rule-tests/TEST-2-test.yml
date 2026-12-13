@@ -1,6 +1,6 @@
 id: TEST-2
 valid:
-  - 'import { greetingFor } from "./greeting.rules";'
+  - 'import { totalOf } from "./orders.rules";'
   # Fixture setup is not a source scan: a temp dir and a JSON fixture.
   - 'import { mkdtempSync, readFileSync } from "node:fs"; const dir = mkdtempSync(join(tmpdir(), "t-")); const raw = readFileSync(join(dir, "out.json"), "utf8");'
   - const raw = readFileSync("fixtures/order.json", "utf8");

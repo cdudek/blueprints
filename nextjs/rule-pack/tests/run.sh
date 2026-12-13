@@ -38,6 +38,9 @@ done
 echo "baseline: $(tr -d ' \n' < "$good/.fitness/baseline.json")"
 grep -q '"arch_score":100' <(tr -d ' \n' < "$good/.fitness/baseline.json") || { echo "FAIL baseline has no arch_score 100"; exit 1; }
 
+awk '/^  static:/{s=1} /^  unit:/{s=0} s&&/--check (arch|slop|repo)/{n++} END{exit n==3?0:1}' "$good/.github/workflows/ci.yml" || { echo "FAIL ci.yml static job lacks the three steps"; exit 1; }
+bash "$here/install.sh" "$good" --skip-deps >/dev/null || { echo "FAIL a second install must be a no-op"; exit 1; }
+[[ $(grep -c -e "--check arch" "$good/.github/workflows/ci.yml") == 1 ]] || { echo "FAIL the second install duplicated the step"; exit 1; }
 echo "== the baseline counts occurrences and only shrinks"
 cast=$good/features/orders/cast.ts
 printf 'import type { Order } from "./orders.rules";\nexport const a = JSON.parse("{}") as Order;\n' > "$cast"
@@ -52,6 +55,13 @@ out=$(cd "$good" && node scripts/checks/slop-check.mjs 2>&1 || true)
 grep -q "baseline is looser than the code" <<<"$out" || { echo "FAIL a paid-off line must leave the baseline"; echo "$out"; exit 1; }
 (cd "$good" && node scripts/checks/slop-check.mjs --shrink >/dev/null && node scripts/checks/slop-check.mjs >/dev/null) || { echo "FAIL --shrink did not settle the baseline"; exit 1; }
 echo "ok count, slack and --shrink"
+
+echo "== an install on a repo with a never-baselined finding exits non-zero"
+ghost=$work/ghost
+new_repo "$ghost" features-layout
+printf '  - name: ghost\n    path: ghost\n    may_depend_on: []\n' >> "$ghost/architecture.yaml"
+if bash "$here/install.sh" "$ghost" --skip-deps >/dev/null 2>&1; then echo "FAIL install exited 0 on a repo whose arch check is red"; exit 1; fi
+echo "ok install reports a red check"
 
 echo "== the same sample with seeded violations"
 bad=$work/bad

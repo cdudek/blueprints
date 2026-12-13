@@ -1,5 +1,5 @@
 id: CQ-8
 valid:
-  - "type Greeting = { a: 1 };"
+  - "type Order = { a: 1 };"
 invalid:
-  - "type GreetingShape = { a: 1 };"
+  - "type OrderShape = { a: 1 };"
