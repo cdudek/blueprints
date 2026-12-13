@@ -1,0 +1,22 @@
+id: NEXT-STR-5-actions
+language: Tsx
+severity: error
+metadata:
+  scope: production
+message: >-
+  NEXT-STR-5: an action file ("use server") exports something that is not an async function.
+  Next.js refuses constants, schemas and synchronous helpers there, and a green typecheck does not
+  prove the build works. Fix: move the constant or helper to another file and export only async
+  action functions (type exports are fine).
+rule:
+  kind: export_statement
+  inside:
+    kind: program
+    has:
+      kind: expression_statement
+      regex: ^["']use server["']
+  not:
+    any:
+      - regex: ^export\s+(type|interface)\b
+      - regex: ^export\s+async\s+function\b
+      - regex: ^export\s+const\s+\w+\s*=\s*async\b

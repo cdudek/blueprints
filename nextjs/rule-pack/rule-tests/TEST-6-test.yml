@@ -1,0 +1,16 @@
+id: TEST-6
+valid:
+  - 'it("waits on a condition", async () => { await vi.waitFor(() => ready()); });'
+  - vi.useFakeTimers();
+  - await expect(page.getByRole("button")).toBeVisible();
+  # A database cursor is not a skipped test.
+  - const rows = cursor.skip(10);
+invalid:
+  - await new Promise((r) => setTimeout(r, 500));
+  - await sleep(500);
+  - await page.waitForTimeout(500);
+  - await this.page.waitForTimeout(250);
+  - 'it.skip("later", () => {});'
+  - 'describe.skip("later", () => {});'
+  - 'test.fixme("later", async () => {});'
+  - 'xit("later", () => {});'

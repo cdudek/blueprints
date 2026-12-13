@@ -1,0 +1,5 @@
+id: STR-13
+valid:
+  - "export const f = (tx: Tx) => tx.select();"
+invalid:
+  - "export const f = (db: Db) => db.transaction(async () => {});"

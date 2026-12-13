@@ -1,0 +1,13 @@
+id: CQ-9-chain
+language: Tsx
+severity: error
+message: >-
+  CQ-9: eager filter().map() chain builds a throwaway array. Fix: one pass (a loop, reduce into a
+  fresh local accumulator, or flatMap). A lazy iterator (map.values().filter(f).map(g)) is fine.
+rule:
+  pattern: $A.filter($$$).map($$$)
+constraints:
+  A:
+    not:
+      # Iterator helpers are lazy: no intermediate array. Array literals are small by construction.
+      regex: (\.(values|keys|entries)\(\)$|\.matchAll\(.*\)$|^Iterator\.from\(|^\[)

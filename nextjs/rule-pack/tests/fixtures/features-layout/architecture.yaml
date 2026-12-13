@@ -1,0 +1,23 @@
+version: 1
+delivery:
+  - name: app
+    path: app
+    may_depend_on: [orders, ui]
+modules:
+  - name: orders
+    path: features/orders
+    door:
+      server: features/orders/server.ts
+      public: features/orders/public.ts
+    may_depend_on: [shared]
+shared:
+  - name: ui
+    path: ui
+    may_depend_on: []
+    allowed_packages: [react, clsx]
+  - name: shared
+    path: shared
+    may_depend_on: []
+env_reader: shared/env.ts
+tooling:
+  - path: tests/stubs

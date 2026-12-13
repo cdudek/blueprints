@@ -1,0 +1,5 @@
+id: STR-13-nested
+valid:
+  - db.transaction(async (tx) => { await tx.insert(); });
+invalid:
+  - db.transaction(async (tx) => { await tx2.transaction(async () => {}); });

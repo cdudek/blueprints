@@ -1,0 +1,13 @@
+id: CQ-5
+valid:
+  - |-
+    const a = x as const;
+    // SAFETY: parsed above
+    const b = y as Foo;
+invalid:
+  - const b = y as Foo;
+  - |-
+    // SAFETY: not for the body
+    function f() {
+      const a = x as Foo;
+    }

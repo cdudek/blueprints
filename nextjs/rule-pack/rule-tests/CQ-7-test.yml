@@ -1,0 +1,5 @@
+id: CQ-7
+valid:
+  - const spy = vi.fn();
+invalid:
+  - vi.mock('./db');

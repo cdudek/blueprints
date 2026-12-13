@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# BEGIN REPO CONFIG
+CHECK_NAMES=(format lint typecheck test build)
+CHECK_COMMANDS=('pnpm run format:check' 'pnpm run lint' 'pnpm run typecheck' 'pnpm run test' 'pnpm run build')
+CHECK_TOOLS=('' '' '' '' '')
+LOCAL_ONLY_CHECKS=()
+HEAVY_CHECKS=(build)
+CHECK_STAGES=(static static static unit build)
+# END REPO CONFIG

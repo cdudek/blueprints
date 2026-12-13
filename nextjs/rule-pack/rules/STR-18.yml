@@ -1,0 +1,17 @@
+id: STR-18
+language: Tsx
+severity: error
+metadata:
+  scope: shared-pure
+message: >-
+  STR-18: shared/ does I/O (network call or a Node I/O import). shared/ is generic: session type,
+  access helper, result type, the one env reader. Fix: move the I/O into a client (clients/) or the
+  owning module and pass the result in.
+rule:
+  any:
+    - pattern: fetch($$$)
+    - kind: import_statement
+      has:
+        field: source
+        kind: string
+        regex: ^["'](node:)?(fs|fs/promises|net|http|https|http2|child_process|dns|tls)["']$

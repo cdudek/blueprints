@@ -1,0 +1,15 @@
+id: STR-13
+language: Tsx
+severity: error
+metadata:
+  scope: repository
+message: >-
+  STR-13: a repository opens, commits or rolls back a transaction. One place owns each
+  transaction: the service operation that needs atomicity. Fix: accept the transaction as a
+  parameter and run inside it.
+rule:
+  any:
+    - pattern: $X.transaction($$$)
+    - pattern: $X.begin($$$)
+    - pattern: $X.commit($$$)
+    - pattern: $X.rollback($$$)

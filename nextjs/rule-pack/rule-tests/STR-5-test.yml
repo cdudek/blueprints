@@ -1,0 +1,7 @@
+id: STR-5
+valid:
+  - |-
+    import { x } from './other.rules';
+    import type { T } from 'next';
+invalid:
+  - import { readFileSync } from 'node:fs';

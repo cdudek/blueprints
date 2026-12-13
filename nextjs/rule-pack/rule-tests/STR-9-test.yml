@@ -1,0 +1,5 @@
+id: STR-9
+valid:
+  - const a = 1;
+invalid:
+  - const url = process.env.DATABASE_URL;

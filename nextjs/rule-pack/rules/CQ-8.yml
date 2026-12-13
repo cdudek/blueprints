@@ -1,0 +1,23 @@
+id: CQ-8
+language: Tsx
+severity: error
+metadata:
+  scope: production
+message: >-
+  CQ-8: a locally owned symbol is named after its form (suffix Shape, Data or Info). Fix: name
+  what the thing is in the domain (order, invoice), not its form.
+rule:
+  any:
+    - all:
+        - any:
+            - kind: type_alias_declaration
+            - kind: interface_declaration
+            - kind: class_declaration
+        - has:
+            field: name
+            regex: (Shape|Data|Info)$
+    - kind: variable_declarator
+      has:
+        field: name
+        kind: identifier
+        regex: (Shape|Data|Info)$
