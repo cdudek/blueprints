@@ -58,8 +58,15 @@ class DepsLandTest(unittest.TestCase):
         self.git("init", "--bare", str(self.root / "origin.git"))
         self.git("remote", "add", "origin", str(self.root / "origin.git"))
         self.git("push", "origin", "main")
+        # The bot's head changes one dependency file on top of main; the paths come from Git, not from the API.
+        self.git("checkout", "-q", "-b", "bot")
+        (self.work / "package-lock.json").write_text("{}\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "bump")
+        self.sha = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "main")
         for number in range(1, 5):
-            self.git("push", "origin", f"HEAD:refs/pull/{number}/head")
+            self.git("push", "origin", f"{self.sha}:refs/pull/{number}/head")
         gh = self.bin / "gh"
         gh.write_text('''#!/usr/bin/env python3
 import json, os, sys
@@ -67,7 +74,6 @@ from pathlib import Path
 args = sys.argv[1:]
 with open(os.environ['DEPS_LOG'], 'a') as file: file.write('gh ' + ' '.join(args) + '\\n')
 if args[:2] == ['pr', 'list']: print(Path(os.environ['DEPS_DATA']).read_text())
-elif args[0] == 'api': print('[[{"filename":"package-lock.json"}]]')
 elif args[:2] == ['pr', 'view']:
     if 'mergeStateStatus,state' in args: print('{"state":"MERGED","mergeStateStatus":"CLEAN"}')
     else:
@@ -85,7 +91,7 @@ else: sys.exit(2)
 
     def pr(self, number, title):
         return dict(number=number, title=title, body="## How hard is it to undo this PR after merging?\n\n**🟡 Repair** — Restore pins.\n", labels=[],
-                    headRefOid=self.sha, isDraft=False, url=f"https://example.invalid/pr/{number}")
+                    headRefOid=self.sha, baseRefName="main", statusCheckRollup=[dict(name="ci", conclusion="SUCCESS")], isDraft=False, url=f"https://example.invalid/pr/{number}")
 
     def run_script(self, prs, **env):
         Path(self.env["DEPS_DATA"]).write_text(json.dumps(prs))
@@ -107,6 +113,24 @@ else: sys.exit(2)
         self.assertNotIn("pr merge 3", log)
         self.assertIn("OWNER (major; gate passed)", result.stdout)
         self.assertEqual({path.name for path in (self.work / ".worktrees").iterdir()}, {"deps-2", "deps-3"})
+
+    def test_a_pr_behind_its_base_is_handed_back_before_any_gate(self):
+        # CI reads the rules from the base tip, so the driver must judge the head against that same commit.
+        (self.work / "moved").write_text("main moved\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "main moves on")
+        self.git("push", "origin", "main")
+        result = self.run_script([self.pr(1, "Bump x from 1.2 to 1.3")])
+        self.assertIn("BEHIND", result.stdout)
+        self.assertNotIn("gate deps-1", self.log.read_text())
+        self.assertNotIn("pr merge", self.log.read_text())
+
+    def test_a_head_whose_remote_ci_is_not_green_is_handed_back(self):
+        pr = self.pr(1, "Bump x from 1.2 to 1.3")
+        pr["statusCheckRollup"] = [dict(name="ci", conclusion="")]
+        result = self.run_script([pr])
+        self.assertIn("OWNER (remote ci is not green on this head; gate passed)", result.stdout)
+        self.assertNotIn("pr merge", self.log.read_text())
 
     def test_failed_gate_blocks_merge_and_preserves_worktree(self):
         result = self.run_script([self.pr(1, "Bump x from 1.2 to 1.3")], FAIL_GATE="1")
