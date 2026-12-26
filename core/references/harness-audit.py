@@ -125,7 +125,7 @@ def legacy_paths(root: Path) -> set[str]:
         if path
         and (
             path.startswith((".claude/hooks/", ".githooks/"))
-            or re.search(r"(^|/)(check[-_][^/]+|verify_gate\.py|ci[-_]scope\.[^/]+)$", path)
+            or re.search(r"(^|/)(check[-_][^/]+|ci[-_]scope\.[^/]+)$", path)
             # fail closed: only known assets and docs leave, e.g. icon/svg/check-check.svg
             and not re.search(
                 r"\.(svg|png|jpe?g|gif|ico|icns|webp|avif|pdf|md|txt|csv|snap|woff2?|ttf|otf)$",

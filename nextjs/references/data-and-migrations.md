@@ -27,7 +27,7 @@ Changing later: expand first, deploy compatible code, backfill with progress and
 ## Checks
 
 - Automatic: schema ownership and database import guards; real Postgres repository tests; applying migrations from empty and representative prior schemas; a second migration run is a no-op; runtime credentials cannot perform DDL.
-- Automatic: concurrent state changes prove the affected row count is checked; a failed atomic step leaves no partial write. Build and e2e verify cache invalidation after mutation.
+- Automatic: concurrent state changes prove the affected row count is checked; a failed atomic step leaves no partial write. The build and an integration test verify cache invalidation after mutation.
 - Review: generated SQL and metadata agree, `Tx` reaches each query, lock duration and pool capacity are safe, old revisions remain compatible.
 
 ## Mistakes to avoid

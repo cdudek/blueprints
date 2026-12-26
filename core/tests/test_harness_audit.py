@@ -537,7 +537,7 @@ class LegacyPaths(unittest.TestCase):
     def test_check_scripts_are_found_and_assets_named_check_are_not(self):
         files = [
             "scripts/check-links.sh", "scripts/check_types.py", "tools/check-build", "scripts/check-tags.mjs", "scripts/check-x.v2.sh", "scripts/check-env.ps1",
-            "scripts/ci-scope.sh", "scripts/verify_gate.py", ".githooks/pre-push",
+            "scripts/ci-scope.sh", ".githooks/pre-push",
             "packages/ui/src/icon/svg/check-check.svg", "docs/check-list.md", "assets/check_mark.png",
         ]
         with patch.object(audit, "git", return_value="\0".join(files)):
@@ -545,5 +545,5 @@ class LegacyPaths(unittest.TestCase):
         self.assertEqual(
             found,
             {"scripts/check-links.sh", "scripts/check_types.py", "tools/check-build", "scripts/check-tags.mjs",
-             "scripts/check-x.v2.sh", "scripts/check-env.ps1", "scripts/ci-scope.sh", "scripts/verify_gate.py", ".githooks/pre-push"},
+             "scripts/check-x.v2.sh", "scripts/check-env.ps1", "scripts/ci-scope.sh", ".githooks/pre-push"},
         )

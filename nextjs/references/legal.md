@@ -23,7 +23,7 @@ Changing later: keep the prior effective version as core requires and update con
 
 ## Checks
 
-- Automatic: signed-out Playwright journeys reach all required documents from footer and sign-in, verify their locale and detect placeholder content; consent tests cover the configured categories.
+- Automatic: tests prove that signed-out users reach all required documents from footer and sign-in, verify their locale and detect placeholder content; consent tests cover the configured categories.
 - Review: legal sufficiency, factual company details, translations, effective dates and vendor accuracy. No framework check can approve these.
 
 ## Mistakes to avoid
