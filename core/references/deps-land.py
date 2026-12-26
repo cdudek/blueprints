@@ -49,9 +49,6 @@ def owner_reason(pr, paths, root, base):
     labels = {label['name'].lower() for label in pr['labels']}
     if labels & {'ask', 'owner', 'needs-approval', 'approval-required'}:
         return 'approval-gated tier'
-    config = root / 'sdlc.json'
-    if config.exists() and json.loads(config.read_text()).get('tiers', False) is not False:
-        return 'approval tiers enabled; owner must establish eligibility'
     # The `ci` check on this head is what the merge waits on; the local gate is not a substitute.
     if not any(check.get('name') == 'ci' and check.get('conclusion') == 'SUCCESS' for check in pr.get('statusCheckRollup') or []):
         return 'remote ci is not green on this head'

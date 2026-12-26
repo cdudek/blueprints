@@ -51,7 +51,6 @@ class DepsLandTest(unittest.TestCase):
         (self.work / ".github").mkdir()
         (self.work / ".github/ci-paths.json").write_text('{"rules": [{"paths": ["package-lock.json"], "tier": "show", "run": "all"}]}')
         (self.work / "boundary-map.yaml").write_text('version: 1\nentries:\n- select:\n    paths: ["**"]\n  floor: Repair\n')
-        (self.work / "sdlc.json").write_text('{"tiers": false}')
         self.git("add", ".")
         self.git("commit", "-m", "base")
         self.sha = self.git("rev-parse", "HEAD")

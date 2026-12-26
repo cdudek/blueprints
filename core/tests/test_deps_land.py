@@ -26,7 +26,6 @@ class EligibilityTest(unittest.TestCase):
         self.git('config', 'user.email', 'test@example.invalid')
         (self.root / 'scripts').mkdir()
         shutil.copy(ROOT / 'references/ci-select.py', self.root / 'scripts/ci-select')
-        (self.root / 'sdlc.json').write_text('{"tiers": false}')
         self.rules([{'paths': ['package-lock.json', 'package.json'], 'tier': 'show', 'run': 'all'}])
         # The remote `ci` has passed on the head unless a test says otherwise.
         self.pr = {'body': '**🟡 Repair** — Restore pins.', 'labels': [], 'statusCheckRollup': [{'name': 'ci', 'conclusion': 'SUCCESS'}]}
@@ -68,11 +67,8 @@ class EligibilityTest(unittest.TestCase):
         for path in ['terraform/main.tf', '.github/workflows/terraform.yml', '.github/workflows/heapthat-terraform.yml']:
             self.assertIn('Terraform', self.reason([path]))
 
-    def test_tiers_and_approval_labels_never_arm(self):
+    def test_approval_labels_never_arm(self):
         self.pr['labels'] = [{'name': 'ask'}]
-        self.assertIn('approval', self.reason())
-        self.pr['labels'] = []
-        (self.root / 'sdlc.json').write_text('{"tiers": true}')
         self.assertIn('approval', self.reason())
 
     def test_remote_ci_must_be_green_on_the_head(self):

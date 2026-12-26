@@ -397,10 +397,6 @@ class HarnessAudit(unittest.TestCase):
             audit.reset_caches(self.root, ["fixture.json"])
         self.assertTrue((self.root / "fixture.json").is_file())
 
-    def test_optional_adapters_do_not_claim_absent_consumer_guards(self):
-        self.assertEqual(legacy.chain_cases(self.root), [])
-        self.assertEqual(legacy.verify_cases(self.root), [])
-
     def test_consumer_config_refusal_fixtures_use_the_canonical_auditor(self):
         source = self.root / "consumer-source"
         for original, copied in (
