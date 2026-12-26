@@ -33,7 +33,7 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 - **TEST-10: End-to-end tests run against a production build,** not the dev server, with an isolated database and isolated data per run.
   - Email goes to a mail harness the test can read, so magic links and receipts are tested for real.
   - Hardware and third parties are faked at the provider layer.
-  - Each user journey in the requirements maps to at least one e2e test.
+  - E2E only for critical and highly important journeys; other requirements are proved by unit or integration tests.
 - **TEST-11: Smoke-test the real production image** against a real database under production restrictions: migration twice, runtime role without DDL rights, readiness failing then recovering, build id reported. A fresh seeded database proves nothing about production data.
 - **TEST-12: A migration that can refuse production data ships a read-only preflight** and a test that asserts the specific refusal.
 
@@ -63,7 +63,7 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 ## Checks
 
 - Automatic: all layers run in `scripts/ci-local`; the guard tests are in the required local gate; a test run with the network blocked still passes; coverage does not shrink without a note.
-- Review: whether a new test would fail without the change, whether a UI change was seen running, whether e2e covers the journey the requirements name.
+- Review: whether a new test would fail without the change, whether a UI change was seen running, whether e2e covers the critical journeys and other requirements have unit or integration tests.
 
 ## Mistakes to avoid
 

@@ -56,7 +56,7 @@ How the product behaves when someone acts. The one idea: the system speaks in pr
 
 ## Checks
 
-- Automated: end-to-end tests for undo, failed submit (input kept), dirty-leave prompt, URL restore after reload and Back, and keyboard-only completion of the main flows (see [testing](testing.md)).
+- Automated: tests for undo, failed submit (input kept), dirty-leave prompt, URL restore after reload and Back, and keyboard-only completion of the main flows; end-to-end only for critical and highly important journeys (see [testing](testing.md) TEST-10).
 - Automated: lint against native `confirm`, `alert` and direct toast library imports outside the wrapper.
 - Automated: tests that every shortcut in the registry appears on the `?` sheet and none collides with reserved keys.
 - Review: each new action classified reversible or irreversible, with the matching undo or confirmation.

@@ -54,7 +54,7 @@ UX decisions are written down once and checked before build, not argued per scre
 - Automated: routes in code match the sitemap (no unlisted page, no dead entry).
 - Automated: glossary test fails on banned words in UI copy and message files (see [copy](copy.md), [i18n](i18n.md)).
 - Automated: accessibility scan (axe or equivalent) on every page in both themes; contrast checks on tokens.
-- Automated: end-to-end tests cover keyboard-only paths for the main flows and the states of each screen (see [testing](testing.md)).
+- Automated: tests cover keyboard-only paths for the main flows and the states of each screen; end-to-end tests only for critical and highly important journeys (see [testing](testing.md) TEST-10).
 - Automated: viewport tests at 360, 768 and 1280 px fail on horizontal overflow.
 - Review: Laws of UX table and state table attached to each screen's PR.
 - Review: the screen seen in the running app at 100 and 150 percent zoom.
