@@ -48,26 +48,15 @@ Squawk v2.72.0
 
 - **URL:** https://github.com/cdudek/calvins-claude-tools
 - **Pinned version:** the marketplace ref a product declares in `.claude/settings.json` (AGENT-26); latest `main` when none is set.
-- **What we take:** the tooling that applies this blueprint: `project-setup`, `sdlc-run`, the UX suite, `project-kickoff`. The blueprint says what; cct does it.
+- **What we take:** the tooling that applies this blueprint: the Factory plugin, the UX suite, `project-kickoff`. The blueprint says what; cct does it.
 - **Licence:** the owner's own.
 - **Tracking:** the owner releases cct; products update with `claude plugin update cct@cct`.
-
-### spec-kit
-
-- **URL:** https://github.com/github/spec-kit
-- **Pinned:** 1.3.2 (2026-11-06).
-- **Takes:** ideas only, restated: rule IDs as a constitution with a justified-violations table, coverage table, read-only analyze, converge, requirements checklist, budgeted clarify, stage purity, context packs, bug lifecycle. It is the alternative tool to the owner's sdlc-run skill. See [sdlc](sdlc.md).
-- **Licence:** MIT.
-- **Tracking:** monthly source check on the tag; a new major is an ADR-level change.
-
-<!-- source: github-tags github/spec-kit -->
-spec-kit v1.3.2
 
 ### ai-literacy-superpowers
 
 - **URL:** https://github.com/Habitat-Thinking/ai-literacy-superpowers
 - **Pinned:** 0.92.0, commit a50b8136e8e170a828b7a61aa3e8815475b56bc9.
-- **Takes:** ideas only, restated: adversarial pass before the plan gate, enforcement audit with separate installed, configured, executed and passed states, monthly independent harness audit, negative fixtures and layered agent-tooling tests, CUPID review questions, per-change metrics and reflection, subsystem mapping pilot, pitfall hygiene. See [sdlc](sdlc.md), [ci](ci.md), [testing](testing.md).
+- **Takes:** ideas only, restated: enforcement audit with separate installed, configured, executed and passed states, monthly independent harness audit, negative fixtures and layered agent-tooling tests, CUPID review questions, pitfall hygiene. See [agent-files](agent-files.md), [ci](ci.md), [testing](testing.md).
 - **Skips:** the orchestrator, integration agent, auto-enforcer, the HARNESS.md master file, badges, the 81 observatory signals and session sentinels.
 - **Licence:** Apache-2.0.
 - **Tracking:** commit pin; manual re-check.
@@ -148,7 +137,7 @@ spec-kit v1.3.2
 
 - **URL:** [Runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing), [hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [Dependabot options](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference), [security update configuration](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/configure-security-updates).
 - **Pinned:** documentation checked 2026-11-08; date pin because these are rolling service documents.
-- **Takes:** runner cost and capacity, public-repository free standard runners, per-job minute rounding, monthly routine update groups, separate immediate security groups and the scope of the version-update PR limit. See [ci](ci.md) CI-37 through CI-41.
+- **Takes:** runner cost and capacity, public-repository free standard runners, per-job minute rounding, routine update groups, cooldown, security updates and the scope of the version-update PR limit. See [ci](ci.md) CI-37 through CI-41.
 - **Licence:** GitHub documentation, CC BY 4.0; ideas restated with attribution.
 - **Tracking:** manual re-check when changing CI policy or choosing runners; keep reference prose independent of OS, runtime and dependency release versions.
 

@@ -63,7 +63,7 @@ Automatic:
 
 - Lockfile committed and in sync (frozen install in CI).
 - Unused dependencies, exports and files fail the build.
-- Dependency update bot runs monthly with grouped updates against the real lockfile, including Docker digests.
+- Dependency update bot runs weekly with grouped updates against the real lockfile, including Docker digests.
 - Typecheck covers all source code, including config and scripts.
 - Audit and license scan in CI.
 
