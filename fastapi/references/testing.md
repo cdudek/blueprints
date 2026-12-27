@@ -22,13 +22,15 @@ Core [testing](../../core/references/testing.md) owns the test strategy, network
 
 ```text
 tests/
-  unit/                  domain and module rules; no I/O or mocks
-  integration/           operations, repositories, migrations, workers; real Postgres
-  contract/              HTTP schemas, webhook and job payload compatibility, providers
+  integration/<area>/    operations, repositories, migrations, workers; real Postgres
+    contract/            HTTP schemas, webhook and job payload compatibility, providers
   architecture/          import, AST, metadata and route-discovery checks
   fixtures/arch/         bad examples and clean twins consumed by architecture tests
   tooling/               policy and ratchet tests in disposable git repos
+src/**/test_*.py         unit tests beside domain and module rules; no I/O or mocks
 ```
+
+Core [testing](../../core/references/testing.md) TEST-22 owns placement and names.
 
 Write the rule's behavior test with the feature. For payment processing, pair independent-connection races with the scripted failure/crash provider from [clients](clients.md) and the lifecycle in [background jobs](background-jobs.md). Map every assertion to an observable result: a paid order, one distinct charge, no orphaned job, or the expected refusal. Re-test only the changed contract and affected integration paths during iteration; the product's full verify command runs every required layer before merge.
 

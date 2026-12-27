@@ -6,11 +6,11 @@ digest of each named check. Docs-only changes run only document format and link 
 CI-4; the other checks are absent from `checks.json`, never recorded as passed. Missing tools,
 stale results and edited logs cannot stand in for real execution.
 
-`fitness-report.py` is not called by the runner. Run it by hand when you want a complete
+`scripts/quality/fitness-report.py` is not called by the runner. Run it by hand when you want a complete
 `architecture.yaml` report from `checks.json`.
 
-For CQ-19, copy `complexity-ratchet.py`, declare source paths and exclusion globs in
-`.fitness/complexity.json`, and record `.fitness/complexity-baseline.json` from the fetched
+For CQ-19, copy `complexity-ratchet.py` to `scripts/quality/`, declare source paths and exclusion globs in
+`.config/checks/complexity.json`, and record `.config/checks/baselines/complexity-baseline.json` from the fetched
 base before enabling the gate. Run the script in the `slop` target with
 `--base "$CI_LOCAL_BASE_TREE"`. Lizard supplies the exact file/symbol/metric and function
 content digest. Baseline rows cannot be added or changed at the same complexity; a changed

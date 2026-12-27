@@ -19,6 +19,8 @@ Apply [core structure](../../core/references/structure.md). Next.js is the deliv
 - **NEXT-STR-6 Request routing is not authorization.** The framework's request interceptor (currently `proxy.ts`) handles locale redirects and headers and imports no business module. Read the installed release's conventions for params, request APIs and caching instead of copying old synchronous APIs. A layout can present an access state, but operations enforce it on every call.
 - **NEXT-STR-7 System entry points stay at the outside edge.** Webhook routes verify the signature against the raw body before parsing the verified payload. Cron routes authenticate the scheduler before calling a job operation. Named cross-module workflows live in `app/_workflows/`; durable work runs in a separate worker process or an authenticated scheduled entry point, never a queue loop in the web server. See [clients](clients.md) for replay and recovery cases.
 
+- **NEXT-STR-8 Folders follow core exactly.** Core [structure](../../core/references/structure.md) STR-29 to STR-36 apply. The `src/` set is `app`, `modules`, `ui`, `clients`, `db`, `shared`, `i18n`, `content`, `worker`, plus `proxy.ts` and `instrumentation.ts`. Private folders in `app/` are delivery only. Component files are `PascalCase.tsx` in kebab-case folders; other files are kebab-case, with a role suffix inside modules (`orders.service.ts`); no `snake_case`.
+
 ## How to apply
 
 The product's default layout, extending core's tree:
@@ -26,7 +28,7 @@ The product's default layout, extending core's tree:
 ```text
 src/
   app/
-    [locale]/<route>/    page.tsx, actions.ts, loading.tsx, error.tsx, _components/
+    [locale]/<route>/    page.tsx, actions.ts, loading.tsx, error.tsx, _components/<name>/
     api/<endpoint>/     route.ts: external HTTP, webhooks, health and scheduler adapters
     _shell/             frame, navigation and the one provider composition
     _workflows/         named orchestration over module operations
@@ -36,14 +38,19 @@ src/
     <name>.service.ts   operations and access policies
     <name>.repository.ts, <name>.tables.ts  private persistence
     <name>.rules.ts, <name>.schema.ts, <name>.types.ts
-    components/         domain UI with data and actions passed in
+    <topic>/            optional, one level, same kinds of files
+    components/<name>/  <Name>.tsx with its test, styles, private parts and hooks
   db/                   server-only client, Tx and schema composition
   clients/<service>/    interface, factory, provider strategies
   shared/               core's pure shared contracts and server env reader
-  ui/                   components/, styleguide/, theme/, icons/
-  i18n/                 routing, request config and navigation
-  worker.ts             optional queue process, calls job operations
-messages/               typed locale catalogs
+  ui/                   primitives/, components/, patterns/, layouts/ (<name>/index.ts each),
+                        styleguide/, theme/, icons/
+  i18n/                 routing, request config, navigation and locales/<locale>/
+  worker/               optional queue process, calls job operations
+  proxy.ts, instrumentation.ts   framework entry files
+drizzle/                migrations (with Drizzle)
+public/  tests/  scripts/  docs/  changes/  specs/
+.config/checks/         gate rules and baselines
 architecture.yaml       actual paths, doors, owners, edges and fitness rows
 ```
 

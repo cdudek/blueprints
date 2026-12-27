@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """CQ-19: exact function fingerprints; changed hotspots must become simpler.
 
-Usage: python3 scripts/complexity-ratchet.py [--base TREE] [--record]
-Policy: .fitness/complexity.json (paths, exclude); baseline: complexity-baseline.json.
+Usage: python3 scripts/quality/complexity-ratchet.py [--base TREE] [--record]
+Policy: .config/checks/complexity.json (paths, exclude).
+Baseline: .config/checks/baselines/complexity-baseline.json.
 Lizard is a required local tool. No source or environment file is executed.
 """
 
@@ -16,8 +17,8 @@ import os
 from pathlib import Path
 import subprocess
 
-BASELINE = Path(".fitness/complexity-baseline.json")
-POLICY = Path(".fitness/complexity.json")
+BASELINE = Path(".config/checks/baselines/complexity-baseline.json")
+POLICY = Path(".config/checks/complexity.json")
 
 
 def included(file, root, policy):
@@ -202,7 +203,7 @@ def main():
     current = align_anonymous(current, baseline)
     verify(current, baseline, path, args.base, policy, args.record)
     if args.record:
-        path.parent.mkdir(exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             json.dumps({"version": 1, "functions": current}, indent=2, sort_keys=True)
             + "\n"

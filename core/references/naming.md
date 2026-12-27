@@ -19,6 +19,10 @@ Name every cloud resource `<slug>-<kind>-<env>`. The environment is always in th
 - **NAME-3: Environment suffixes are `-dev`, `-staging`, `-prod`, and `-shared` for resources used by all environments.**
   No other spellings (`production`, `stg`). Previews use `pr-<n>` and are off until they have their own hostname, secrets, identity and jobs.
 
+### Files and folders
+- **NAME-12: One case style per thing.**
+  Folders are kebab-case. A component's file is PascalCase. TypeScript has no `snake_case` names. Python packages and modules are `snake_case`, as imports require. Banned names are in [structure](structure.md) STR-22; test file names in [testing](testing.md) TEST-22.
+
 ### Resources
 - **NAME-4: Resource pattern is `<slug>-<kind>-<env>`.**
   Kinds come from a small vocabulary: `web`, `worker`, `migrate`, a named extra service, `ci`, `deploy`, `images`, `files`, `tfstate`, `sql`, `secrets-rotation`. Examples for slug `shop`: `shop-web-prod`, `shop-images-staging`, `shop-sql-prod`.

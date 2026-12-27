@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ARCH-13: aggregate real local dimension execution.
 
-Usage: python3 scripts/fitness-report.py --evidence DIR
+Usage: python3 scripts/quality/fitness-report.py --evidence DIR
 Reads architecture.yaml and gate-owned checks.json, never fixtures.
 The report retains each gate's measured output and digest, threshold and base identity.
 """

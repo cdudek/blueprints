@@ -89,7 +89,7 @@ class SelectTest(unittest.TestCase):
         self.write('.github/ci-paths.json', json.dumps({'rules': [{'paths': ['*'], 'tier': 'ship', 'run': []}]}))
         self.git('commit', '-am', 'relax rules')
         base = self.git('rev-parse', 'HEAD')
-        for path in ('.github/workflows/ci.yml', '.github/ci-paths.json', 'scripts/ci-select', 'scripts/ci-workflow-drift.py'):
+        for path in ('.github/workflows/ci.yml', '.github/ci-paths.json', 'scripts/ci-select', 'scripts/ci-workflow-drift.py', 'scripts/ci/gates-test.py', 'scripts/ci/nested/x.py'):
             with self.subTest(path=path):
                 self.assertEqual(self.select(path, base=base), (ALL, 'ask'))
 
@@ -152,7 +152,7 @@ class SelectTest(unittest.TestCase):
                 self.assertEqual(self.select('terraform/README.md', base=base), (ALL, 'ask'))
 
     def test_the_stack_examples_send_each_test_to_the_job_that_runs_it(self):
-        cases = {'nextjs': {'e2e/checkout.test.ts': 'build', 'tests/e2e/checkout.spec.ts': 'build'},
+        cases = {'nextjs': {'tests/e2e/checkout.spec.ts': 'build'},
                  'fastapi': {'tests/fixtures/gates/case.py': 'extras'}}
         for stack, paths in cases.items():
             self.write('.github/ci-paths.json', (ROOT.parent / stack / 'references/ci-paths.json').read_text())

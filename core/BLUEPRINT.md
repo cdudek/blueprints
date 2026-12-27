@@ -25,7 +25,7 @@ Follow the steps in order. Each step names the references to read.
 
 1. **Product.** Write PRODUCT.md with the owner: who it is for, their hopes and dreams, what it will not do, the vocabulary. [product](references/product.md), [copy](references/copy.md)
 2. **Agent files and plugins.** Declare the workflow plugins in `.claude/settings.json`, set up the Factory (`factory init`, `factory verify-setup`), install anti-slop and add the Decision4 contract and boundary map, then check the result. Then add CLAUDE.md sections, `docs/rules.md` and `docs/adr/`. [agent-files](references/agent-files.md), [factory](references/factory.md), [decisions](references/decisions.md)
-3. **Stack and structure.** Pick the stack blueprint, lay out modules, `ui/`, `clients/`, `i18n/`. Add the verify command and minimal CI (format, lint, typecheck, test, one required check) before any other code, with anti-slop and the slop metrics as their own CI step. Write `ARCHITECTURE.md`, then `architecture.yaml` and the `fitness` target with its baseline in the same step, so boundaries and the architecture score are gated from the first commit. [stack](references/stack.md), [structure](references/structure.md), [architecture](references/architecture.md), [naming](references/naming.md), [ci](references/ci.md), [code-quality](references/code-quality.md)
+3. **Stack and structure.** Pick the stack blueprint, lay out modules, `ui/`, `clients/`, `i18n/`. Add the verify command and minimal CI (format, lint, typecheck, test, one required check) before any other code, with anti-slop and the slop metrics as their own CI step. Write `ARCHITECTURE.md`, then `architecture.yaml` and the `fitness` target with its baseline in the same step, so boundaries and the architecture score are gated from the first commit. Add the structure test (STR-34) with the first folders. [stack](references/stack.md), [structure](references/structure.md), [architecture](references/architecture.md), [naming](references/naming.md), [ci](references/ci.md), [code-quality](references/code-quality.md)
 4. **Design and UX.** Write DESIGN.md and `docs/ux/` (interaction, information architecture, glossary, sitemap). Build the central `ui/` before the first screen. [design](references/design.md), [ux](references/ux.md), [interaction](references/interaction.md)
 5. **Data.** Postgres, the ORM, repositories per module, the first migration. [data-and-migrations](references/data-and-migrations.md)
 6. **Config and secrets.** One env module, `.env.example`, Secret Manager, keyless CI. [env-and-secrets](references/env-and-secrets.md)
@@ -51,6 +51,9 @@ ARCHITECTURE.md           how the system is built, at the root or in docs/; `fac
 architecture.yaml         modules, doors, allowed edges, table owners, fitness gates and budgets
 boundary-map.yaml         Decision4 floors per path, key, store, API, credential, environment
 docs/working-agreements.md  dated owner decisions
+specs/, changes/          the Factory's living specs and change folders
+.config/checks/           gate rules and baselines
+tests/, scripts/          fixed layouts (TEST-22, STR-33)
 docs/ux/                  interaction.md, information-architecture.md, glossary, sitemap
 .env.example              every config key, explained
 ```
