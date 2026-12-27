@@ -21,7 +21,7 @@ Name every cloud resource `<slug>-<kind>-<env>`. The environment is always in th
 
 ### Files and folders
 - **NAME-12: One case style per thing.**
-  Folders are kebab-case. A component's file is PascalCase. TypeScript has no `snake_case` names. Python packages and modules are `snake_case`, as imports require. Banned names are in [structure](structure.md) STR-22; test file names in [testing](testing.md) TEST-22.
+  Folders are kebab-case. A component's file is PascalCase. TypeScript has no `snake_case` names. Python packages and modules are `snake_case`, as imports require. Files in `scripts/` are kebab-case, in every language. Banned names are in [structure](structure.md) STR-22; test file names in [testing](testing.md) TEST-22.
 
 ### Resources
 - **NAME-4: Resource pattern is `<slug>-<kind>-<env>`.**

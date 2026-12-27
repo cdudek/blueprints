@@ -19,7 +19,7 @@ Apply [core structure](../../core/references/structure.md). Next.js is the deliv
 - **NEXT-STR-6 Request routing is not authorization.** The framework's request interceptor (currently `proxy.ts`) handles locale redirects and headers and imports no business module. Read the installed release's conventions for params, request APIs and caching instead of copying old synchronous APIs. A layout can present an access state, but operations enforce it on every call.
 - **NEXT-STR-7 System entry points stay at the outside edge.** Webhook routes verify the signature against the raw body before parsing the verified payload. Cron routes authenticate the scheduler before calling a job operation. Named cross-module workflows live in `app/_workflows/`; durable work runs in a separate worker process or an authenticated scheduled entry point, never a queue loop in the web server. See [clients](clients.md) for replay and recovery cases.
 
-- **NEXT-STR-8 Folders follow core exactly.** Core [structure](../../core/references/structure.md) STR-29 to STR-36 apply. The `src/` set is `app`, `modules`, `ui`, `clients`, `db`, `shared`, `i18n`, `content`, `worker`, plus `proxy.ts` and `instrumentation.ts`. Private folders in `app/` are delivery only. Component files are `PascalCase.tsx` in kebab-case folders; other files are kebab-case, with a role suffix inside modules (`orders.service.ts`); no `snake_case`.
+- **NEXT-STR-8 Folders follow core exactly.** Core [structure](../../core/references/structure.md) STR-29 to STR-36 apply. The `src/` set is `app`, `modules`, `ui`, `clients`, `db`, `shared`, `i18n`, `content`, `worker`, plus `proxy.ts` and `instrumentation.ts`. Private folders in `app/` are delivery only. Component files are `PascalCase.tsx` in kebab-case folders; module files carry a role suffix (`orders.service.ts`); no `snake_case`.
 
 ## How to apply
 
@@ -56,7 +56,7 @@ architecture.yaml       actual paths, doors, owners, edges and fitness rows
 
 Create doors and policy entries before wiring a route. Inject actions into domain components through props, so a module never imports `app/`. Put request-level loading and unexpected-error boundaries beside routes; map typed expected failures to localized UI, and keep framework redirects outside broad error catches.
 
-Changing later: follow the client and server import closures before moving an export. Existing `features/` names can stay when the architecture policy names them; avoid a wholesale rename to satisfy a diagram.
+Changing later: follow the client and server import closures before moving an export. An existing `features/` folder is a pending name with a milestone (STR-34), moved by script (STR-36).
 
 ## Checks
 
