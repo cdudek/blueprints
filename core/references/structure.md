@@ -16,7 +16,7 @@ Build every product as a modular monolith: one deployable, split inside into mod
 - **STR-1 One module per business capability.** Name it after the domain (orders, billing, accounts), not after a framework or its first consumer. Opening the modules folder shows what the product does.
 - **STR-2 A module has a public door and a private inside.** The door lists, by name, everything other code may use. Repositories, tables and helpers stay private. No wildcard re-exports. Inside a module use relative imports, never its own door.
 - **STR-3 Dependencies are declared, point one way and never cycle.** A cycle means two modules are one module with two names. Declare allowed edges in one machine-readable policy file, `architecture.yaml`, and gate it with the fitness checks (see [architecture](architecture.md)).
-- **STR-4 A module has a fixed inside, from the first file.** `modules/<capability>/` holds the public door, role-suffixed files (`*.service`, `*.repository`, `*.rules`, `*.schema`, `*.types`, table definitions) with their tests, and `components/`. It may have topic subfolders, one level deep and no deeper, for example `comments/sessions/`. No folder in `src/modules/`, `scripts/` or `tests/` holds more than 12 files; tests count, fixtures do not. In Python the file name is the role (`service.py`).
+- **STR-4 A module has a fixed inside, from the first file.** `modules/<capability>/` holds the public door, role-suffixed files (`*.service`, `*.repository`, `*.rules`, `*.schema`, `*.types`, table definitions) with their tests, and `ui/` with `components/` (and `screens/` where the router does not hold them). It may have topic subfolders, one level deep and no deeper, for example `comments/sessions/`. No folder in `src/modules/`, `scripts/` or `tests/` holds more than 12 files; tests count, fixtures do not. In Python the file name is the role (`service.py`).
 - **STR-5 Rules are pure.** Pricing, eligibility and allowed transitions are functions of their inputs: no database, network, clock, randomness or environment. The service passes those in. Pure code is tested without mocks.
 
 ### Operations
@@ -43,7 +43,7 @@ Build every product as a modular monolith: one deployable, split inside into mod
 ### Shared code
 
 - **STR-18 `shared/` is generic and does no I/O.** Session type, access helper, result type, the one env reader. It imports no module and no client.
-- **STR-19 `ui/` is the only home of shared visual building blocks,** in levels: `ui/{primitives,components,patterns,layouts}/<name>/`, one folder per piece with an index that lists what it exports. There is no root barrel. Theme, icons and the styleguide sit beside the levels. It knows no business noun and imports no module. A component that knows a business noun lives in its module. See [design](design.md).
+- **STR-19 Everything visual sits under a `ui/` folder, and what a piece knows decides which one.** It knows a feature (an order row): `modules/<capability>/ui/components/<name>/`, and other modules take it through that module's door. It knows no feature: the shared `ui/{components,layouts}/<name>/`. Size does not matter: there are no levels such as `primitives`, `elements` or `patterns`, because no test tells them apart (a stepper is made of two buttons, a toast of none). Theme, icons, motion and the styleguide sit beside `components/` and `layouts/`. Shared `ui/` imports no module. Each folder has an index that lists what it exports; there is no root barrel. See [design](design.md).
 - **STR-20 `clients/` holds one folder per networked external service.** See [clients](clients.md).
 - **STR-21 `i18n/` holds routing, message loading and typed keys.** It imports no module. See [i18n](i18n.md).
 - **STR-22 No catch-all names, at any depth, for folders or files:** `parts`, `utils`, `utilities`, `misc`, `common`, `helpers`, `wrappers`, `stuff`, and names after a milestone or removed code (`m15`, `migration-parts`, `brand-v4`, `ux-redo`). Top-level `hooks`, `types` and `lib` are banned too. Such a name says what code is, or when it arrived, not what it is for. Put the code with the capability or piece it serves.
@@ -61,10 +61,15 @@ Build every product as a modular monolith: one deployable, split inside into mod
 
 ### Folders
 
-- **STR-29 The top level is a fixed allowed list.** Visible folders: `src/`, `public/`, `tests/`, `scripts/`, `docs/`, `changes/`, `specs/` (the Factory's living specs, FAC-6) and named stack folders such as `drizzle/` or `alembic/`. Dot-folders: `.github/`, `.claude/`, `.config/`, `.factory/` and the tracker's folder. Root files only from a named list: `README.md`, `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`, `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md`, `architecture.yaml`, `boundary-map.yaml`, `.env.example`, `.gitignore`, `Makefile`, plus the manifests, lockfiles, container files and tool configs the stack names. Gate rules and baselines live in `.config/checks/`. Forbidden at the root: `test/`, `e2e/`, `quality/`, `.fitness/`, `lint/`, `tools/`, `ops/`, `vendor/` and similar. A new top folder needs an ADR amendment.
+- **STR-29 The top level is a fixed allowed list.** Visible folders: `src/` (or `apps/` and `packages/`, STR-37), `public/`, `tests/`, `scripts/`, `docs/`, `changes/`, `specs/` (the Factory's living specs, FAC-6) and named stack folders such as `drizzle/` or `alembic/`. Dot-folders: `.github/`, `.claude/`, `.config/`, `.factory/` and the tracker's folder. Root files only from a named list: `README.md`, `CLAUDE.md`, `AGENTS.md`, `REVIEW.md`, `PRODUCT.md`, `DESIGN.md`, `ARCHITECTURE.md`, `architecture.yaml`, `boundary-map.yaml`, `.env.example`, `.gitignore`, `Makefile`, plus the manifests, lockfiles, container files and tool configs the stack names. Gate rules and baselines live in `.config/checks/`. Forbidden at the root: `test/`, `e2e/`, `quality/`, `.fitness/`, `lint/`, `tools/`, `ops/`, `vendor/` and similar. A new top folder needs an ADR amendment.
 - **STR-30 `src/` holds a fixed set of folders, and routing holds delivery only.** The routing folder (`app/`) has routes and private `_` folders for the app frame, request helpers, workflows and page composition. Business code lives in `modules/`. Imports go downward, from `app/` to a module to shared code, always through the door, and never in a cycle.
-- **STR-31 One folder per component.** `components/<name>/` holds a file named after the folder, plus its test, styles, private parts and the hooks only it uses. A hook that several components use gets its own folder. `components/` holds folders only.
-- **STR-32 A folder serves one thing.** No loose files next to component folders: `components/` and the `ui/` levels hold folders only.
+- **STR-31 One folder per component.** `components/<name>/`, shared or in a module, holds a file named after the folder, plus its test, styles, private parts and the hooks only it uses. A hook that several components use gets its own folder. `components/` holds folders only.
+- **STR-32 A folder serves one thing.** No loose files next to component folders: `components/`, `layouts/` and `screens/` hold folders only.
+- **STR-37 The number of apps and repos decides where shared `ui/` lives.** The inside is the same every time.
+  - **One app:** `src/ui/`.
+  - **Several apps in one repo:** `apps/<app>/src/` and `packages/<name>/` take the place of the root `src/`. What two apps use is in `packages/ui/src/`, what one app alone shares is in `apps/<app>/src/ui/`.
+  - **Apps in several repos:** one library repo, published as a versioned package, with the same inside. Each app keeps its own `src/ui/` for what only it shares. The rules are in [design](design.md) DSG-17.
+  - **Choosing:** start with one app. Apps that change together belong in one repo. Take a library repo only when the products must stay in separate repos and really share pieces.
 - **STR-33 Scripts live only in `scripts/`, in subfolders by job:** `ci/`, `dev/`, `release/`, `ops/`, `quality/`, `migrations/`. The only files at the root of `scripts/` are these blueprint-synced entry points: `ci-local`, `ci-select`, `deps-land`, `harness-audit`, `legacy-guards-test.py`. They stay there because the Factory, CI, checksum locks and each other name those paths. A script test sits in the subfolder of what it tests and its name ends in `-test` (`gates-test.py`, `gates-test.mjs`); it need not share a script's name. Tests of the root entry points sit in `scripts/ci/`. Default pytest and Vitest patterns do not collect `-test` files, so the required test job runs them by name.
 - **STR-34 A structure test runs in the required test job.** It checks the root, `src/`, `tests/`, `scripts/`, component folders, names, folder and file limits, and where test files sit. Test files count and are never skipped. It reads the real tree with `git ls-files --cached --others --exclude-standard`, so it speaks before the commit, and drops deleted files. It has three lists: allowed names; pending names, each with the milestone that removes it (only shrinks); forbidden names (only grows). Every check has a self-test that plants a violation and proves the check fails.
 - **STR-35 No baseline names a production file.** Clean code when you move it; do not record the debt again at its new path. A new product starts and stays with empty baselines. An existing product adopting a gate may freeze what it finds. Baselines only shrink.
@@ -94,10 +99,10 @@ src/
       schema      input parsing
       types       result and error codes
       tables      tables this module owns
-      components/<name>/  one folder per business component, built from ui/
+      ui/components/<name>/  one folder per business component, built from the shared ui/
   clients/<svc>/  interface, factory, providers (real, fake, noop)
   shared/         result, session, access, env: generic, no I/O
-  ui/             primitives, components, patterns, layouts, styleguide, theme, icons
+  ui/             components, layouts, styleguide, theme, icons, motion
   db/             client, transaction gateway, schema composition
   i18n/           routing, messages, typed keys
 architecture.yaml  the policy file: modules, doors, allowed edges, table owners, read exceptions, fitness rows
@@ -140,6 +145,7 @@ Left to review: that a callee given the transaction really uses it, isolation le
 ## Rejected
 
 - **Flat `components/` folders.** Unrelated files, tests and styles pile up side by side.
+- **Levels of components** (primitives, components, patterns). People and agents sort the same piece differently, and the split answers no question. The styleguide shows the kinds as headings instead (DSG-9).
 - **Catch-all folders and files** (STR-22).
 - **Exceptions by line, folder or pattern** in a structure or quality gate. Fix the code, or change the rule with an ADR.
 - **Recording debt instead of cleaning moved code** (STR-35).

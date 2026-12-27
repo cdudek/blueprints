@@ -22,7 +22,7 @@ For the TypeScript checks, **NEXT-ARCH-1 applies core ARCH-6 with ArchUnitTS and
 | Core step | Next.js reference | What it adds |
 | --- | --- | --- |
 | Stack and structure | [structure](references/structure.md), [architecture and quality](references/architecture-and-quality.md) | App Router, two module doors, server and client closures, ArchUnitTS, TypeScript and Biome |
-| Design and UX | [UI](references/ui.md) | `ui/` levels, styleguide, theme, React composition and Storybook placement |
+| Design and UX | [UI](references/ui.md) | `ui/` folders, styleguide, theme, React composition and Storybook placement |
 | Data | [data and migrations](references/data-and-migrations.md) | Drizzle or Prisma, schema composition, typed transactions and deploy migrations |
 | External services | [clients](references/clients.md) | Factories and provider strategies for email, storage, LLMs and payments |
 | Sign-in and access | [auth](references/auth.md) | Better Auth, session ownership, action and route authorization |

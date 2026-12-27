@@ -21,7 +21,7 @@ Apply [core testing](../../core/references/testing.md). This reference maps its 
 
 ## How to apply
 
-Start with unit and guard tests, then Postgres integration, then Playwright and Storybook as the first screens and primitives appear. Place tests as core TEST-22 says: unit tests beside their source, the rest in the fixed `tests/` tree. Every layer feeds the single verify command and required CI summary from core.
+Start with unit and guard tests, then Postgres integration, then Playwright and Storybook as the first screens and components appear. Place tests as core TEST-22 says: unit tests beside their source, the rest in the fixed `tests/` tree. Every layer feeds the single verify command and required CI summary from core.
 
 Changing later: reproduce a bug through the layer where it occurs, see the test fail, then fix it. A framework-boundary change also runs the production build locally before pushing. Keep test selectors tied to accessible roles and user words wherever possible.
 
