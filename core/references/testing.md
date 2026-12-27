@@ -26,7 +26,7 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 - **TEST-8: Guard tests scan the whole tree.** One test per cross-cutting rule, failing with the file and line:
   - design tokens: no raw colors, sizes or fonts outside the theme;
   - glossary: banned and renamed words do not appear in copy;
-  - UI primitives: no raw buttons or inputs outside `ui/`;
+  - UI controls: no raw buttons or inputs outside `ui/`;
   - boundaries: modules reach each other only through their public door (see [structure](structure.md)).
   Each guard has a deliberate-violation case to prove it can fail, and a baseline that only shrinks if old violations exist.
 - **TEST-9: Unit tests cover pure logic;** integration tests cover a module with its real database and faked externals; contract tests pin shapes that other parties rely on (API schemas, MCP tool names, webhook payloads).
@@ -62,7 +62,7 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 1. Create the layers in this order: unit and guard tests, integration with real Postgres, then e2e on a production build with the mail harness.
    Put each where TEST-22 says.
 2. Add a network guard in the shared test setup before any test is written (TEST-4).
-3. Add the four guard tests (tokens, glossary, UI primitives, boundaries) as soon as the first file they scan exists, so there is no backlog of violations.
+3. Add the four guard tests (tokens, glossary, UI controls, boundaries) as soon as the first file they scan exists, so there is no backlog of violations.
 4. Put every layer in the single verify command and the required local gate (see [ci](ci.md)).
 5. When adding a rule, write the scenario and the test in the same PR. When fixing a bug, follow TEST-13.
 

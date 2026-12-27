@@ -39,11 +39,11 @@ src/
     <name>.repository.ts, <name>.tables.ts  private persistence
     <name>.rules.ts, <name>.schema.ts, <name>.types.ts
     <topic>/            optional, one level, same kinds of files
-    components/<name>/  <Name>.tsx with its test, styles, private parts and hooks
+    ui/components/<name>/  <Name>.tsx with its test, styles, private parts and hooks
   db/                   server-only client, Tx and schema composition
   clients/<service>/    interface, factory, provider strategies
   shared/               core's pure shared contracts and server env reader
-  ui/                   primitives/, components/, patterns/, layouts/ (<name>/index.ts each),
+  ui/                   components/, layouts/ (<name>/index.ts each),
                         styleguide/, theme/, icons/
   i18n/                 routing, request config, navigation and locales/<locale>/
   worker/               optional queue process, calls job operations
