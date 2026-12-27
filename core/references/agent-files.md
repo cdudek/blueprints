@@ -89,7 +89,7 @@ Rules:
 ### Plugins and setup
 
 - **AGENT-26: The repo declares its workflow plugins.** `.claude/settings.json` lists `extraKnownMarketplaces` (where each plugin comes from, a GitHub repo, optionally pinned to a ref) and `enabledPlugins` (which plugins this repo needs). Opening and trusting the repo offers exactly that set, so no one installs by hand and the repo states its own dependencies. The default set is the owner's `factory@cct` plugin (marketplace `cct`, repo `cdudek/calvins-claude-tools`), plus the `cct` plugin for the UX suite.
-- **AGENT-27: Setup runs in a fixed order and has a drift check.** (a) declare the plugins (AGENT-26), (b) set up the Factory: install the engine, `factory init`, `factory verify-setup` ([factory](factory.md) FAC-1), (c) the anti-slop install skill for TypeScript ([code-quality](code-quality.md)), (d) the Decision4 contract, PR section and boundary-map scaffold, with no CI step (AGENT-23, CI-26), (e) a read-only check that all of it is present, run again at session start.
+- **AGENT-27: Setup runs in a fixed order.** (a) declare the plugins (AGENT-26), (b) set up the Factory: install the engine, `factory init`, `factory verify-setup` ([factory](factory.md) FAC-1), (c) the anti-slop install skill for TypeScript ([code-quality](code-quality.md)), (d) the Decision4 contract, PR section and boundary-map scaffold, with no CI step (AGENT-23, CI-26).
 - **AGENT-25: Each process file has one owner.** The Factory setup writes the Factory's files. The repo writes the rest following this blueprint: the CLAUDE.md sections, `REVIEW.md`, the code-owners file when a team uses one, the PR template and the hooks. Never keep a second copy of either.
 
 ### Agent safety around secrets

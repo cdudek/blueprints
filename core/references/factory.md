@@ -33,7 +33,7 @@ The Factory is the default tool that runs a change from a ticket or an idea to m
 ### Build and merge
 
 - **FAC-11: Milestone PRs merge into `integration/<slug>`;** one release PR goes to main.
-- **FAC-12: The Factory arms auto-merge on every non-release PR once CI is green.** The release PR, migrations and vetoed PRs go to the owner (see [ci](ci.md) CI-21).
+- **FAC-12: The Factory arms auto-merge on every non-release PR once CI is green.** The release PR, migrations, vetoed PRs and PRs that touch `terraform/**`, permissions, secrets or CI gates are never auto-armed and go to the owner (see [ci](ci.md) CI-21).
 - **FAC-13: Issue titles are `[project] - [type] - [Rn…] - subject`,** plus a `change:<name>` label.
 
 ## How to apply

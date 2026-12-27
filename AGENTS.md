@@ -32,7 +32,7 @@ Never read `.env*` files or secret values.
 Run `python3 -m unittest discover -s core/tests -v` for changes to the shared local runner or dependency driver.
 Pushes are never gated. Push to a draft PR, run `scripts/ci-local` before marking it ready, and open one PR per milestone.
 GitHub Actions runs `ci` once on the ready PR; `ci` is the only required check. Decision4 is a PR-body section only: no job, workflow or check downstream.
-Arm squash auto-merge on every non-release PR once `ci` is green; release PRs, migrations and vetoed PRs go to the owner.
+Arm squash auto-merge on every non-release PR once `ci` is green; release PRs, migrations, vetoed PRs and PRs touching `terraform/**`, permissions, secrets or CI gates go to the owner.
 When GitHub Actions is off or `ci: local` is set: no required check and never arm auto-merge; run `scripts/ci-local` (including its local-only checks, which `--ci` skips), record the result on the PR, then `gh pr merge --squash`.
 The boundary map does not decide auto-merge; it sets the undo class of the PR body.
 Check the merge state, rerun the local gate after a rebase, and batch fixes into one push.

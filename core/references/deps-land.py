@@ -46,6 +46,11 @@ def owner_reason(pr, paths, root, base):
     if any(path.startswith('terraform/') or
            (path.startswith('.github/workflows/') and 'terraform' in path.lower()) for path in paths):
         return 'Terraform changes'
+    # CI-21: gates and permissions go to the owner whatever the repo's path rules say; a shrinking baseline is not a gate.
+    gates = ('.github/', 'scripts/ci-', 'scripts/ci/', '.claude/settings', '.config/checks/')
+    if any(path == 'boundary-map.yaml' or path.startswith(gates) and not path.startswith('.config/checks/baselines/')
+           for path in paths):
+        return 'path rules tier is ask: CI gate or permission path'
     labels = {label['name'].lower() for label in pr['labels']}
     if labels & {'ask', 'owner', 'needs-approval', 'approval-required'}:
         return 'approval-gated tier'

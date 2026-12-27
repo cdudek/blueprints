@@ -67,6 +67,10 @@ class EligibilityTest(unittest.TestCase):
         for path in ['terraform/main.tf', '.github/workflows/terraform.yml', '.github/workflows/heapthat-terraform.yml']:
             self.assertIn('Terraform', self.reason([path]))
 
+    def test_gate_and_permission_paths_never_arm(self):
+        for path in ['.github/dependabot.yml', '.claude/settings.json', 'scripts/ci/gates-test.py', '.config/checks/complexity.json', 'boundary-map.yaml']:
+            self.assertIn('CI gate', self.reason([path]))
+
     def test_approval_labels_never_arm(self):
         self.pr['labels'] = [{'name': 'ask'}]
         self.assertIn('approval', self.reason())
