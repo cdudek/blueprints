@@ -46,7 +46,7 @@ migrate, contract.
 
 - **AGENT-28: Agent files teach scannable PR, issue and review text.** Include the bold-label What/Why/Proof layout below and its full example; Before merge is conditional, Decision4 appears only with a boundary map, and Decision record at Repair/Migrate/Answer. Link to CI-19 and preserve repo-specific checklists.
 
-- **AGENT-15: Hooks enforce the process, prose does not.** Wire these: block destructive and out-of-scope commands (force push, schema push, cluster mutation, unapproved dependency change); block reads of secret files; run format and lint on every edit; run verify before the agent may stop; refuse source edits for a change that needs a change folder (DEC-13) until its plan is approved; typo and copy fixes are exempt.
+- **AGENT-15: Hooks enforce the process, prose does not.** Wire these: block destructive and out-of-scope commands (force push, schema push, cluster mutation, unapproved dependency change); block reads of secret files; run format and lint on every edit; run verify before the agent may stop; refuse source edits for a change that needs a change folder (DEC-13) until its plan exists and, for a high-tier plan, is approved (DEC-15); typo and copy fixes are exempt.
 - **AGENT-16: Hooks are tested.** A hook with no test silently stops working. Test that a blocked command is blocked and an allowed one is not.
 - **AGENT-17: `REVIEW.md` is the brief for the AI reviewer,** at the repo root. Its content is specified in [ci](ci.md).
 
@@ -84,13 +84,13 @@ Rules:
 - **AGENT-24: Product lines follow the contract.** Three lines, product-specific:
   - Map location: "The boundary map is `boundary-map.yaml` at the repo root; read it before classifying" (see [structure](structure.md)).
   - PR fields: "Every PR uses the template section headed How hard is it to undo this PR after merging?: one selected bold class (Decision-Class), Recovery steps (Put-right; Repair and above), Decision record (Repair choice story, Migrate options, Answer evidence/challenges), Responsible for recovery (Answerer; Migrate and Answer, with a named person for Answer), and Classification change (Class-Change; record any lowering). The old plain or bold-label Decision4 v1 fields remain accepted; if both class forms appear they must agree" (see [ci](ci.md) CI-25/CI-26).
-  - Ceiling: "An autonomous run closes only up to the class approved at the plan gate. The default ceiling is Undo. Above it, prepare the handoff and stop."
+  - Ceiling: "The Factory builds classes above Undo unattended too; its PR body carries the undo section with the hand-back for the class. For Factory runs this replaces the contract's line that unattended runs close only Undo."
 
-### Files the sdlc tool installs
+### Plugins and setup
 
-- **AGENT-26: The repo declares its workflow plugins.** `.claude/settings.json` lists `extraKnownMarketplaces` (where each plugin comes from, a GitHub repo, optionally pinned to a ref) and `enabledPlugins` (which plugins this repo needs). Opening and trusting the repo offers exactly that set, so no one installs by hand and the repo states its own dependencies. The default set is the owner's `cct` plugin (marketplace `cct`, repo `cdudek/calvins-claude-tools`), which carries the sdlc tool, the UX suite and `project-setup`.
-- **AGENT-27: Setup runs in a fixed order and has a drift check.** (a) declare the plugins (AGENT-26), (b) the sdlc tool's adopt step (AGENT-25), (c) the anti-slop install skill for TypeScript ([code-quality](code-quality.md)), (d) the Decision4 contract, PR section and boundary-map scaffold, with no CI step (AGENT-23, CI-26), (e) a read-only check that all of it is present, run again at session start. `cct`'s `project-setup` skill does this with options (which plugins, a pinned marketplace ref, with or without Decision4, anti-slop, sdlc) and a dry run by default.
-- **AGENT-25: The sdlc tool's adopt step installs the process files,** so there is one way: the CLAUDE.md process section, `REVIEW.md`, the code-owners file, the review workflows, the PR template and the process hooks (see [sdlc](sdlc.md)). The blueprint adds its own sections on top (the table of AGENT-3, the overriding rules, the Decision4 contract, pitfalls, secret hooks). Do not write a second copy of what the tool installed.
+- **AGENT-26: The repo declares its workflow plugins.** `.claude/settings.json` lists `extraKnownMarketplaces` (where each plugin comes from, a GitHub repo, optionally pinned to a ref) and `enabledPlugins` (which plugins this repo needs). Opening and trusting the repo offers exactly that set, so no one installs by hand and the repo states its own dependencies. The default set is the owner's `factory@cct` plugin (marketplace `cct`, repo `cdudek/calvins-claude-tools`), plus the `cct` plugin for the UX suite.
+- **AGENT-27: Setup runs in a fixed order.** (a) declare the plugins (AGENT-26), (b) set up the Factory: install the engine, `factory init`, `factory verify-setup` ([factory](factory.md) FAC-1), (c) the anti-slop install skill for TypeScript ([code-quality](code-quality.md)), (d) the Decision4 contract, PR section and boundary-map scaffold, with no CI step (AGENT-23, CI-26).
+- **AGENT-25: Each process file has one owner.** The Factory setup writes the Factory's files. The repo writes the rest following this blueprint: the CLAUDE.md sections, `REVIEW.md`, the code-owners file when a team uses one, the PR template and the hooks. Never keep a second copy of either.
 
 ### Agent safety around secrets
 
@@ -100,7 +100,7 @@ Rules:
 - **AGENT-21: An agent never reads a secret value, prints the environment, reads `.env` files other than `.env.example`,** puts a value in a command, file, log, commit or message, or asks a human to paste one into the conversation. The settings file carries deny rules for these as an accident guard.
 - **AGENT-22: Agents use non-interactive flags.** Shell aliases can add prompts that hang the session: use `cp -f`, `mv -f`, `rm -f`, `rm -rf`, `-y` for package managers, `-o BatchMode=yes` for ssh and scp, and `CI=1` or the tool's no-prompt switch for installers.
 
-- **AGENT-28: Only repeated lessons become pitfalls, and stale ones are retired.** A mistake seen once stays in the reflection (SDLC-26). A pitfall whose cause no longer exists is removed in the same PR that removes the cause.
+- **AGENT-28: Only repeated lessons become pitfalls, and stale ones are retired.** A mistake seen once is not yet a pitfall. A pitfall whose cause no longer exists is removed in the same PR that removes the cause.
 
 ## How to apply
 
@@ -122,8 +122,8 @@ repo/
   src/clients/CLAUDE.md      scoped: how external clients are built and faked
 ```
 
-0. Run `/cct:project-setup` (AGENT-26, AGENT-27). It declares the plugins, then runs the sdlc tool's adopt step (AGENT-25), anti-slop and Decision4; add the blueprint sections to what it installed.
-1. Create `CLAUDE.md` (or extend the installed one) with the table, the overriding rules (including AGENT-4), the Decision4 contract and product lines (AGENT-23, AGENT-24), pitfalls (start empty) and the real verify command. Create `AGENTS.md` that imports it.
+0. Declare the plugins (AGENT-26) and follow the setup order of AGENT-27.
+1. Create `CLAUDE.md` (or extend the existing one) with the table, the overriding rules (including AGENT-4), the Decision4 contract and product lines (AGENT-23, AGENT-24), pitfalls (start empty) and the real verify command. Create `AGENTS.md` that imports it.
 2. Create `REVIEW.md`, `docs/working-agreements.md` and the hook scripts; wire them in `.claude/settings.json`.
 3. Add frontmatter to every doc as it is written.
 4. When a mistake happens twice, add it to the pitfalls with its incident. When a convention changes, search for the old guidance and retire it in the same PR.
@@ -145,7 +145,7 @@ repo/
 - A bypass written in prose ("do not push schema") with no hook, which an agent later ignored.
 - Owner decisions kept only in chat memory and lost with the session.
 - A paraphrased Decision4 contract that drifted from upstream and lost the "unattended runs close only Undo" line.
-- An autonomous run that closed a Migrate change because nobody had set its ceiling.
+- An unattended run that closed a Migrate change with no undo section in its PR.
 
 ## Pull requests, issues and PR comments: scannable, never a text blob
 

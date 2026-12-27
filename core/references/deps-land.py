@@ -46,12 +46,14 @@ def owner_reason(pr, paths, root, base):
     if any(path.startswith('terraform/') or
            (path.startswith('.github/workflows/') and 'terraform' in path.lower()) for path in paths):
         return 'Terraform changes'
+    # CI-21: gates and permissions go to the owner whatever the repo's path rules say; a shrinking baseline is not a gate.
+    gates = ('.github/', 'scripts/ci-', 'scripts/ci/', '.claude/settings', '.config/checks/')
+    if any(path == 'boundary-map.yaml' or path.startswith(gates) and not path.startswith('.config/checks/baselines/')
+           for path in paths):
+        return 'path rules tier is ask: CI gate or permission path'
     labels = {label['name'].lower() for label in pr['labels']}
     if labels & {'ask', 'owner', 'needs-approval', 'approval-required'}:
         return 'approval-gated tier'
-    config = root / 'sdlc.json'
-    if config.exists() and json.loads(config.read_text()).get('tiers', False) is not False:
-        return 'approval tiers enabled; owner must establish eligibility'
     # The `ci` check on this head is what the merge waits on; the local gate is not a substitute.
     if not any(check.get('name') == 'ci' and check.get('conclusion') == 'SUCCESS' for check in pr.get('statusCheckRollup') or []):
         return 'remote ci is not green on this head'

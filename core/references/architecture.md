@@ -41,7 +41,7 @@ architecture.yaml
 
 ### Ratchet and report
 
-- **ARCH-12 Existing violations go in a committed baseline that only shrinks.** One line per finding, for example `.fitness/baseline.json` ([structure](structure.md) quality ratchet, CQ-21). A new gate ships with its baseline in the same PR: baseline first, gate second, both in one change, so main never turns red. A greenfield product starts with an empty baseline.
+- **ARCH-12 Existing violations go in a committed baseline that only shrinks.** One line per finding, for example `.config/checks/baselines/baseline.json` ([structure](structure.md) STR-35, CQ-21). A new gate ships with its baseline in the same PR: baseline first, gate second, both in one change, so main never turns red. A greenfield product starts with an empty baseline.
 - **ARCH-13 A `fitness` target runs every dimension and writes `fitness-report.json`.** Produce one complete report per PR on its exact head and changed-path base, using the real result of every `architecture.yaml` dimension: id, value, threshold, baseline and pass, or an explicit not-applicable reason where the stack has none. Fixture success proves the checker, never the PR result. Missing, stale, failed or unexecuted applicable evidence fails the report. Under CI-4, docs-only product dimensions instead carry an honest skipped state and validated changed-path evidence; never label a skip executed/passed or stack-level not applicable. Post the deltas on the PR through the local gate; `fitness` reuses the `slop`, `arch` and `perf` results without running a second pipeline.
 - **ARCH-14 A dimension that does not apply prints "not applicable" and exits 0** (CI-23). A repo uses the dimensions that fit its stack and never invents a score to fill a row.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CI-43/CI-44 drift guard: the workflow's `--check` steps must match the runner's config, and `changes` must select the jobs.
 
-Usage: python3 scripts/ci-workflow-drift.py [--root DIR] [--workflow PATH]
+Usage: python3 scripts/ci/ci-workflow-drift.py [--root DIR] [--workflow PATH]
 Reads the REPO CONFIG of scripts/ci-local, .github/ci-paths.json and .github/workflows/ci.yml (needs PyYAML). Fails unless
   - every check in CHECK_NAMES (plus docs-format and docs-links, which the runner adds) except
     LOCAL_ONLY_CHECKS has exactly one `scripts/ci-local ... --check <id>` step,

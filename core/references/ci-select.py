@@ -7,7 +7,7 @@ Reads the rules (default .github/ci-paths.json) from the BASE commit, so a chang
   - For each path in `git diff --name-only --no-renames --ignore-submodules=none <base> HEAD` the first matching rule wins; `*` crosses `/`.
   - The jobs are the union over the paths and the tier is the strictest (ask > show > ship).
   - A path no rule matches runs every job and is ask; so does an empty diff, an unknown base or unreadable rules.
-  - Workflows, the rules file, scripts/ci-* and terraform/* always run every job and are ask, whatever the rules say.
+  - Workflows, the rules file, scripts/ci-*, scripts/ci/** and terraform/* always run every job and are ask, whatever the rules say.
 Rules file: {"jobs": [optional list of the repo's stage jobs], "rules": [{"paths": [glob], "tier": "ship", "run": "all" | [job] | []}]}
 """
 import argparse
@@ -21,7 +21,7 @@ TIERS = {"ship": 0, "show": 1, "ask": 2}
 RULES = ".github/ci-paths.json"
 # Checked before the rules: the files that decide what runs can never relax themselves.
 # Terraform is never ship or show, even where a broader rule (such as `*.md`) would match first.
-PROTECTED = (".github/workflows/*", RULES, "scripts/ci-*", "terraform/*")
+PROTECTED = (".github/workflows/*", RULES, "scripts/ci-*", "scripts/ci/*", "terraform/*")
 
 
 class Unreadable(Exception):

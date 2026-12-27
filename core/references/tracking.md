@@ -52,8 +52,8 @@ Analytics answers product questions with the least data possible. PostHog is the
 
 - Typecheck: calls are typed against the registry.
 - Unit tests: properties outside the allow-list are dropped; URL scrubber cases (tokens, emails, queries); consent transitions (default, allow, withdraw, sign-out reset).
-- E2E: with no consent, no analytics cookie or storage key is set and no identify call is sent; after "Allow all" they are; after withdrawal they are gone; admin pages send nothing.
-- E2E: with the kill switch on, no analytics script loads and the CSP has no analytics host.
+- Browser or integration tests: with no consent, no analytics cookie or storage key is set and no identify call is sent; after "Allow all" they are; after withdrawal they are gone; admin pages send nothing.
+- Browser or integration tests: with the kill switch on, no analytics script loads and the CSP has no analytics host.
 - Test that blocking the analytics host does not break the page or an action.
 - Left to review: whether a new event answers a real question; wording of the banner.
 

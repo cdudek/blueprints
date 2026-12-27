@@ -44,7 +44,9 @@ src/
   db/                     engine, transaction gateway, metadata and queue adapter
   shared/                 generic result, principal and access types; no I/O
 alembic/                  migration environment and immutable revisions
-tests/                    unit, integration, contract and architecture layers
+tests/                    core TEST-22 tree; unit tests are test_*.py beside the code
+scripts/                  grouped by job (core STR-33)
+.config/checks/           gate rules and baselines
 architecture.yaml         core ARCH-1 policy, extended for Python roots and role doors
 ```
 

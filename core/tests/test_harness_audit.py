@@ -397,10 +397,6 @@ class HarnessAudit(unittest.TestCase):
             audit.reset_caches(self.root, ["fixture.json"])
         self.assertTrue((self.root / "fixture.json").is_file())
 
-    def test_optional_adapters_do_not_claim_absent_consumer_guards(self):
-        self.assertEqual(legacy.chain_cases(self.root), [])
-        self.assertEqual(legacy.verify_cases(self.root), [])
-
     def test_consumer_config_refusal_fixtures_use_the_canonical_auditor(self):
         source = self.root / "consumer-source"
         for original, copied in (
@@ -541,7 +537,7 @@ class LegacyPaths(unittest.TestCase):
     def test_check_scripts_are_found_and_assets_named_check_are_not(self):
         files = [
             "scripts/check-links.sh", "scripts/check_types.py", "tools/check-build", "scripts/check-tags.mjs", "scripts/check-x.v2.sh", "scripts/check-env.ps1",
-            "scripts/ci-scope.sh", "scripts/verify_gate.py", ".githooks/pre-push",
+            "scripts/ci-scope.sh", ".githooks/pre-push",
             "packages/ui/src/icon/svg/check-check.svg", "docs/check-list.md", "assets/check_mark.png",
         ]
         with patch.object(audit, "git", return_value="\0".join(files)):
@@ -549,5 +545,5 @@ class LegacyPaths(unittest.TestCase):
         self.assertEqual(
             found,
             {"scripts/check-links.sh", "scripts/check_types.py", "tools/check-build", "scripts/check-tags.mjs",
-             "scripts/check-x.v2.sh", "scripts/check-env.ps1", "scripts/ci-scope.sh", "scripts/verify_gate.py", ".githooks/pre-push"},
+             "scripts/check-x.v2.sh", "scripts/check-env.ps1", "scripts/ci-scope.sh", ".githooks/pre-push"},
         )

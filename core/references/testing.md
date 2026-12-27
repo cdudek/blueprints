@@ -33,9 +33,14 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 - **TEST-10: End-to-end tests run against a production build,** not the dev server, with an isolated database and isolated data per run.
   - Email goes to a mail harness the test can read, so magic links and receipts are tested for real.
   - Hardware and third parties are faked at the provider layer.
-  - Each user journey in the requirements maps to at least one e2e test.
+  - E2E only for critical and highly important journeys; other requirements are proved by unit or integration tests.
 - **TEST-11: Smoke-test the real production image** against a real database under production restrictions: migration twice, runtime role without DDL rights, readiness failing then recovering, build id reported. A fresh seeded database proves nothing about production data.
 - **TEST-12: A migration that can refuse production data ships a read-only preflight** and a test that asserts the specific refusal.
+
+### Where tests live
+
+- **TEST-22: One place and one name per kind of test.** Unit tests sit beside the code they test. Everything else goes in one fixed tree, `tests/{architecture,integration/<area>,e2e,fixtures,support,tooling,ui}`. E2E specs sit in `tests/e2e/`, their helpers in `tests/support/` or `tests/e2e/support/`. No doubled folders (`tests/ui/ui`), no loose files at the root of `tests/`, no folders named after milestones. Names: TypeScript `*.test.ts(x)`, e2e `*.spec.ts`, Python `test_*.py`. Script tests are the exception: they end in `-test` and follow [structure](structure.md) STR-33. Production code never imports a test. The structure test checks this ([structure](structure.md) STR-34).
+- **TEST-23: Moving tests loses no test id.** List every test id per runner before the move and compare after it.
 
 ### Process
 
@@ -55,6 +60,7 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 ## How to apply
 
 1. Create the layers in this order: unit and guard tests, integration with real Postgres, then e2e on a production build with the mail harness.
+   Put each where TEST-22 says.
 2. Add a network guard in the shared test setup before any test is written (TEST-4).
 3. Add the four guard tests (tokens, glossary, UI primitives, boundaries) as soon as the first file they scan exists, so there is no backlog of violations.
 4. Put every layer in the single verify command and the required local gate (see [ci](ci.md)).
@@ -63,7 +69,7 @@ Tests are the proof for every rule and every requirement. The idea: a test that 
 ## Checks
 
 - Automatic: all layers run in `scripts/ci-local`; the guard tests are in the required local gate; a test run with the network blocked still passes; coverage does not shrink without a note.
-- Review: whether a new test would fail without the change, whether a UI change was seen running, whether e2e covers the journey the requirements name.
+- Review: whether a new test would fail without the change, whether a UI change was seen running, whether e2e covers the critical journeys and other requirements have unit or integration tests.
 
 ## Mistakes to avoid
 

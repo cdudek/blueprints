@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise installed legacy guards in disposable repositories, never production services."""
+"""Exercise the installed auditor's configuration guards in disposable repositories."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ import importlib.machinery
 import importlib.util
 import json
 import os
-import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,128 +60,6 @@ def source_text(root: Path, name: str) -> str:
         for part in path.resolve().relative_to(root.resolve()).parts
     ), "Credential source refused"
     return path.read_text()
-
-
-def chain_cases(source: Path) -> list[str]:
-    hooks = source / ".claude/hooks"
-    if not (hooks / "chain-gate.sh").is_file():
-        return []
-    passed = []
-    for case in ("forbidden-edit", "missing-evidence", "stale-lock", "allowed"):
-        with tempfile.TemporaryDirectory(prefix="chain-guard-") as directory:
-            root = Path(directory)
-            for name in ("chain-gate.sh", "sdlc-config.sh", "goal_active.py"):
-                write(root, ".claude/hooks/" + name, source_text(source, ".claude/hooks/" + name))
-            write(root, "sdlc.json", json.dumps({"changesDir": "changes", "docs": "docs/sdlc.md"}))
-            change = "changes/2026-11-01-guard"
-            write(
-                root,
-                change + "/decisions.json",
-                json.dumps(
-                    {
-                        "size": "M",
-                        "kind": "feature",
-                        "milestone": {"kind": "single", "slug": "guard"},
-                    }
-                ),
-            )
-            for name in ("intent.md", "facts.md"):
-                write(root, change + "/" + name, "---\nstatus: approved\n---\n")
-            write(
-                root,
-                change + "/plan.md",
-                "---\nstatus: approved\n---\n\n## Goal handover\n\nDeliver the guard fixture.\n",
-            )
-            write(root, change + "/lock.json", "{}\n")
-            transcript = write(
-                root,
-                "transcript.jsonl",
-                json.dumps(
-                    {"type": "attachment", "attachment": {"type": "goal_status", "met": False}}
-                )
-                + "\n",
-            )
-            git(root, "init", "-q", "-b", "feat/guard")
-            path = "src/app.ts"
-            if case == "forbidden-edit":
-                path = change + "/facts.md"
-            if case == "missing-evidence":
-                (root / change / "lock.json").unlink()
-            if case == "stale-lock":
-                write(
-                    root,
-                    change + "/plan.md",
-                    "---\nstatus: draft\n---\n\n## Goal handover\n\nChanged plan.\n",
-                )
-            result = run(
-                root,
-                ["bash", ".claude/hooks/chain-gate.sh"],
-                {"tool_input": {"file_path": path}, "transcript_path": str(transcript)},
-            )
-            assert result.returncode == (0 if case == "allowed" else 2), (
-                result.stdout + result.stderr
-            )
-            passed.append("chain/" + case)
-    return passed
-
-
-def verify_cases(source: Path) -> list[str]:
-    if not (source / "scripts/verify_gate.py").is_file():
-        return []
-    passed = []
-    change_id = "2026-11-01-guard"
-    for case in ("forbidden-edit", "missing-evidence", "stale-lock", "allowed"):
-        with tempfile.TemporaryDirectory(prefix="criteria-guard-") as directory:
-            root = Path(directory)
-            for name in ("verify_gate.py", "marks.py", "sdlc_version.py", "spec.py"):
-                write(root, "scripts/" + name, source_text(source, "scripts/" + name))
-            write(
-                root,
-                "sdlc.json",
-                json.dumps({"changesDir": "changes", "checks": {"feature": ["true"]}}),
-            )
-            write(root, ".gitignore", "/changes/*/verify/\n__pycache__/\n*.py[cod]\n")
-            prefix = "changes/" + change_id + "/"
-            write(
-                root, prefix + "facts.md", "---\nstatus: approved\n---\n\n- [ ] **F1** It works.\n"
-            )
-            write(root, prefix + "plan.md", "---\nstatus: draft\n---\n\n## Order of work\n\nOne step.\n")
-            write(root, prefix + "done.json", '{"facts":["F1"]}\n')
-            git(root, "init", "-q", "-b", "main")
-            git(root, "add", ".")
-            git(root, "commit", "-qm", "fixture")
-            if case != "missing-evidence":
-                approved = run(
-                    root, [sys.executable, "scripts/verify_gate.py", "approve", change_id]
-                )
-                assert approved.returncode == 0, approved.stdout + approved.stderr
-                git(root, "add", ".")
-                git(root, "commit", "-qm", "approved criteria")
-            if case == "forbidden-edit":
-                write(
-                    root,
-                    prefix + "facts.md",
-                    "---\nstatus: approved\n---\n\n- [ ] **F2** Changed criteria.\n",
-                )
-                git(root, "commit", "-qam", "move criteria")
-            if case == "stale-lock":
-                lock_path = root / (prefix + "lock.json")
-                lock = json.loads(lock_path.read_text())
-                lock["criteria"]["checks"] = "0" * 64
-                lock_path.write_text(json.dumps(lock) + "\n")
-                git(root, "commit", "-qam", "stale criteria fingerprint")
-            result = run(root, [sys.executable, "scripts/verify_gate.py", "feature", change_id])
-            if case == "allowed":
-                assert result.returncode == 0 and "VERIFY PASS feature" in result.stdout, (
-                    result.stdout + result.stderr
-                )
-            else:
-                reason = "not-approved" if case == "missing-evidence" else "protected-path"
-                assert (
-                    result.returncode == 3 and f"VERIFY BLOCKED reason={reason}" in result.stdout
-                ), result.stdout + result.stderr
-            passed.append("verify/" + case)
-    return passed
 
 
 def load_auditor(path: Path) -> Any:
@@ -263,23 +139,11 @@ def config_cases(source: Path) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--case", choices=("all", "chain", "verify", "config"), default="all"
-    )
-    args = parser.parse_args()
-    source = Path.cwd()
-    passed = []
-    if args.case in {"all", "chain"}:
-        passed.extend(chain_cases(source))
-    if args.case in {"all", "verify"}:
-        passed.extend(verify_cases(source))
-    if args.case in {"all", "config"}:
-        passed.extend(config_cases(source))
+    parser.add_argument("--case", choices=("all", "config"), default="all")
+    parser.parse_args()
+    passed = config_cases(Path.cwd())
     for name in passed:
         print("PASS " + name)
-    if not passed:
-        print("FAIL no applicable legacy fixtures", file=sys.stderr)
-        return 1
     print(f"PASS legacy guards: {len(passed)} real refusal/allowed fixtures")
     return 0
 

@@ -20,7 +20,7 @@ class ComplexityTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "src").mkdir()
-        (self.root / ".fitness").mkdir()
+        (self.root / ".config/checks/baselines").mkdir(parents=True)
         (self.root / complexity.POLICY).write_text(
             json.dumps({"paths": ["src"], "exclude": []})
         )
@@ -78,7 +78,7 @@ class ComplexityTests(unittest.TestCase):
         self.record()
         base = self.root / "base"
         shutil.copytree(self.root / "src", base / "src")
-        shutil.copytree(self.root / ".fitness", base / ".fitness")
+        shutil.copytree(self.root / ".config", base / ".config")
         self.anonymous_source([13])
         result = self.gate("--record", "--base", str(base))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -118,7 +118,7 @@ class ComplexityTests(unittest.TestCase):
         self.record()
         base = self.root / "base"
         shutil.copytree(self.root / "src", base / "src")
-        shutil.copytree(self.root / ".fitness", base / ".fitness")
+        shutil.copytree(self.root / ".config", base / ".config")
         self.anonymous_source([14])
         result = self.gate("--record", "--base", str(base))
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -178,7 +178,7 @@ class ComplexityTests(unittest.TestCase):
         import shutil
 
         shutil.copytree(self.root / "src", base / "src")
-        shutil.copytree(self.root / ".fitness", base / ".fitness")
+        shutil.copytree(self.root / ".config", base / ".config")
         self.source(suffix="// same metric but changed")
         rows = complexity.collect(self.root, {"paths": ["src"]})
         (self.root / complexity.BASELINE).write_text(

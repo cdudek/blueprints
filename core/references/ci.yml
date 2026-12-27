@@ -6,7 +6,7 @@
 # Inside a job every check is its own step: `name:` is a human label, `run:` is `scripts/ci-local --ci --check <id>`,
 # and `if: !cancelled()` keeps one failure from hiding the other steps. Stage contents are in ci.md (CI-43).
 # The step ids must equal CHECK_NAMES (plus docs-format and docs-links, which sit in `changes`) minus LOCAL_ONLY_CHECKS,
-# each in the job of its CHECK_STAGES entry; `python3 scripts/ci-workflow-drift.py` enforces it from the repo's workflow-lint check.
+# each in the job of its CHECK_STAGES entry; `python3 scripts/ci/ci-workflow-drift.py` enforces it from the repo's workflow-lint check.
 # The tool-install steps are identical in every repo: change them here first, then copy.
 name: CI
 
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   # CI-44: the draft check lives here only. The rules and scripts/ci-select come from the BASE commit, so a PR cannot relabel
-  # its own paths. `jobs` lists the stage jobs to run, `tier` is ship, show or ask; the agent that arms auto-merge reads the tier.
+  # its own paths. `jobs` lists the stage jobs to run, `tier` is ship, show or ask; scripts/deps-land computes the same tier itself, and arming agents follow CI-21.
   changes:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest

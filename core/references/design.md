@@ -45,8 +45,10 @@ Design lives in one place. DESIGN.md says what the product looks and moves like 
 ```
 ui/
   theme/        tokens (both themes), Tailwind mapping, head script
-  components/   base kit + product components, one folder each
-  states/       Skeleton, Empty, Error, Offline, Disabled reason
+  primitives/   base kit, one folder each
+  components/   product components, one folder each
+  patterns/     shared states (skeleton, empty, error, offline), one folder each
+  layouts/      page frames, one folder each
   styleguide/   page that renders every component, variant, state, theme
 ```
 
