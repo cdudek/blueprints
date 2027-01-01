@@ -25,7 +25,9 @@ class RunnerTest(unittest.TestCase):
         self.env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
         self.env.pop('GITHUB_ACTIONS', None)
         self.env.update(PATH=f'{self.bin}:{os.environ["PATH"]}', CI_LOCAL_BASE_REF='origin/main',
-                        GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')
+                        GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null',
+                        CI_LOCAL_LOCK=str(self.root / 'heavy.lock'))  # no test waits for this machine's real lock
+        self.factory('exit 127')  # not installed: nor in its real line
         (self.work / 'scripts').mkdir()
         source = (ROOT / 'references/ci-local.sh').read_text().split('# END REPO CONFIG\n', 1)[1]
         config = "#!/usr/bin/env bash\nset -euo pipefail\nCHECK_NAMES=(code heavy)\nCHECK_COMMANDS=('test \"${FAIL_CODE:-}\" != 1' 'echo ran >> \"${HEAVY_LOG:-/dev/null}\"')\nCHECK_TOOLS=('' '')\nLOCAL_ONLY_CHECKS=(heavy)\n# END REPO CONFIG\n"
@@ -44,6 +46,11 @@ class RunnerTest(unittest.TestCase):
         self.git('init', '--bare', str(self.root / 'remote.git'))
         self.git('remote', 'add', 'origin', str(self.root / 'remote.git'))
         self.git('push', '-u', 'origin', 'main')
+
+    def factory(self, body):
+        stub = self.bin / 'factory'
+        stub.write_text('#!/usr/bin/env bash\n' + body + '\n')
+        stub.chmod(0o755)
 
     def run_cmd(self, *args, **env):
         return subprocess.run(args, cwd=self.work, env={**self.env, **env}, text=True, capture_output=True)
@@ -315,6 +322,52 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, out + err)
         self.assertEqual(log.read_text(), 'ran\n')
         self.assertTrue(lock.exists())
+
+    # `factory heavy --wait N -- command...`, as the runner calls it: it writes down the call, then does what LINE says.
+    LINE = """if [[ $* == 'heavy --help' ]]; then echo '--wait --turn'; exit; fi
+echo "$1 $2 $3 $4" >> "$CALLS"
+shift 4
+eval "${LINE:-}"
+"$@\""""
+
+    def test_heavy_check_takes_its_turn_in_the_line_and_not_the_lock(self):
+        log, calls = self.root / 'heavy.log', self.root / 'calls'
+        self.factory(self.LINE)
+        self.configure({'code': 'true', 'big': 'test ! -e "$CI_LOCAL_LOCK"\necho "a  b" >> "$HEAVY_LOG"'}, 'HEAVY_CHECKS=(big)')
+        r = self.gate(HEAVY_LOG=str(log), CALLS=str(calls), LINE='sleep 3')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(calls.read_text(), 'heavy --wait 86400 --\n')  # the light check asks for no turn
+        self.assertEqual(log.read_text(), 'a  b\n')
+        self.assertIn('big takes its turn', r.stdout)
+        seconds = json.loads((self.work / '.git/ci-local/durations.json').read_text())
+        self.assertLess(seconds['big'], 3)  # the wait is not the check's time
+
+    def test_a_check_that_got_no_turn_or_ran_over_it_fails(self):
+        self.factory(self.LINE)
+        self.configure({'big': 'true'}, 'HEAVY_CHECKS=(big)')
+        self.assertEqual(self.gate(CALLS='/dev/null').returncode, 0)  # leaves the start of an older run behind
+        time.sleep(2)
+        for code in ('75', '124'):
+            with self.subTest(code):
+                r = self.gate(CALLS='/dev/null', LINE=f'echo HEAVY; exit {code}')
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertRegex(r.stderr, r'FAIL big \([01]s;')  # not since the older run
+                self.assertIn('HEAVY', r.stdout)  # the log says why
+
+    def test_a_factory_without_turns_leaves_the_lock_as_it_was(self):
+        lock, log = self.root / 'heavy.lock', self.root / 'heavy.log'
+        self.factory('if [[ $* == "heavy --help" ]]; then echo "--wait WAIT"; exit; fi; exit 9')
+        out, err = self.heavy_gate(lock, HEAVY_LOG=str(log)).communicate(timeout=20)
+        self.assertEqual(log.read_text(), 'ran\n', out + err)
+        self.assertNotIn('takes its turn', out)
+
+    def test_actions_and_cheap_never_ask_for_a_turn(self):
+        calls = self.root / 'calls'
+        self.factory('echo "$*" >> "$CALLS"; echo "--turn"')
+        self.configure({'big': 'true'}, 'HEAVY_CHECKS=(big)')
+        self.assertEqual(self.gate('--cheap', CALLS=str(calls)).returncode, 0)
+        self.assertEqual(self.gate(CALLS=str(calls), GITHUB_ACTIONS='true').returncode, 0)
+        self.assertFalse(calls.exists())
 
     def cheap_config(self):
         self.configure({'a': 'echo a >> "$ORDER_LOG"; test "${FAIL_A:-}" != 1', 'big': 'echo big >> "$ORDER_LOG"', 'c': 'echo c >> "$ORDER_LOG"'},

@@ -7,7 +7,8 @@ CHECK_COMMANDS=('make format-check' 'make lint' 'make typecheck' 'make test')
 CHECK_TOOLS=('' '' '' '')
 # Names from CHECK_NAMES that run on your machine but not in GitHub Actions (e2e, docker, macOS builds).
 LOCAL_ONLY_CHECKS=()
-# Optional. Checks that need a machine-wide lock (e2e, docker, anything memory-hungry); skipped in Actions and by --cheap.
+# Optional. Checks that run one at a time per machine (e2e, docker, anything memory-hungry): no lock in Actions, skipped by --cheap.
+# In the line of `factory heavy` a check is stopped after 30 minutes: split a longer one.
 # A check that needs the output of a heavy check (it runs against its build, reads its report) belongs in HEAVY_CHECKS too:
 # --cheap cannot tell the dependency, so an unlisted dependent fails there.
 HEAVY_CHECKS=()
@@ -306,7 +307,10 @@ movable = iter(sorted((i for i, n in enumerate(names) if n not in serial), key=l
 print(*(i if names[i] in serial else next(movable) for i in range(len(names))))
 PY
 )"
-# Heavy checks share one lock per machine; a dead holder's lock is taken over (shortcut: pid reuse is not detected).
+# Heavy checks wait in the machine's one line when `factory heavy` is installed and gives turns (--turn).
+in_line=false
+if [[ ${GITHUB_ACTIONS:-} != true && $cheap == false && -n ${HEAVY_CHECKS[*]:-} ]] && factory heavy --help 2>/dev/null | grep -- --turn >/dev/null; then in_line=true; fi
+# Else they share one lock per machine; a dead holder's lock is taken over (shortcut: pid reuse is not detected).
 lock=${CI_LOCAL_LOCK:-${TMPDIR:-/tmp}/ci-local-heavy.lock}
 holding=false
 heavy_unlock() { if [[ $holding == true ]]; then rm -rf "$lock"; holding=false; fi; }
@@ -371,9 +375,24 @@ for i in "${order[@]}"; do
       continue
     fi
   fi
-  if [[ ${GITHUB_ACTIONS:-} != true && " ${HEAVY_CHECKS[*]:-} " == *" $name "* ]]; then heavy_lock; fi
+  run=(bash -euo pipefail -c "${CHECK_COMMANDS[$i]}")
+  turn=
+  if [[ ${GITHUB_ACTIONS:-} != true && " ${HEAVY_CHECKS[*]:-} " == *" $name "* ]]; then
+    if [[ $in_line == true ]]; then
+      turn="$log_dir/$name.started"
+      rm -f "$turn"
+      echo "$name takes its turn in the machine's line (factory heavy --list shows it)"
+      run=(factory heavy --wait 86400 -- bash -c 'date +%s > "$0"; exec "$@"' "$turn" "${run[@]}")
+    else
+      heavy_lock
+    fi
+  fi
   check_started=$SECONDS
-  if bash -euo pipefail -c "${CHECK_COMMANDS[$i]}" > "$log_dir/$name.log" 2>&1; then
+  check_result=0
+  "${run[@]}" > "$log_dir/$name.log" 2>&1 || check_result=$?
+  # The seconds count from the turn, not from the wait for it.
+  if [[ -n $turn ]]; then now=$(date +%s); check_started=$((SECONDS - now + $(cat "$turn" 2>/dev/null || echo "$now"))); fi
+  if (( check_result == 0 )); then
     record_check "$name" 0
     passed=$((passed + 1))
     echo "PASS $name ($((SECONDS - check_started))s)"
