@@ -1,0 +1,33 @@
+id: TEST-6
+language: Tsx
+severity: error
+metadata:
+  scope: tests
+message: >-
+  TEST-6: a fixed sleep or a skipped test. Wait on a condition (a promise, an event, fake timers,
+  a Playwright locator assertion), never a timer. A skipped test needs a reason and an owner
+  outside the code: fix or delete it.
+rule:
+  any:
+    # A fixed sleep: new Promise(r => setTimeout(r, 500)), await sleep(500), page.waitForTimeout(500).
+    - all:
+        - pattern: new Promise($$$)
+        - has:
+            stopBy: end
+            pattern: setTimeout($$$)
+    - pattern: await sleep($$$)
+    - pattern: await delay($$$)
+    - pattern: await setTimeout($$$)
+    - pattern: waitForTimeout($$$)
+    - pattern: $PAGE.waitForTimeout($$$)
+    # A skipped or placeholder test.
+    - pattern: $T.skip($$$)
+    - pattern: $T.todo($$$)
+    - pattern: $T.skipIf($$$)
+    - pattern: $T.fixme($$$)
+    - pattern: xit($$$)
+    - pattern: xtest($$$)
+    - pattern: xdescribe($$$)
+constraints:
+  T:
+    regex: ^(it|test|describe|suite|context|bench)(\.(only|concurrent|sequential|serial|parallel))?$

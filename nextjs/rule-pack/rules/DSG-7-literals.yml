@@ -1,0 +1,31 @@
+id: DSG-7-literals
+language: Tsx
+severity: error
+metadata:
+  scope: non-ui
+message: >-
+  DSG-7: a raw colour or pixel size outside the ui leaf. Features do not write hex, rgb, hsl or
+  oklch values or pixel sizes. Fix: use a component or a token from the ui leaf.
+rule:
+  kind: string_fragment
+  any:
+    # A string that is nothing but a colour or a pixel size: "#ff0000", "12px", "rgb(1, 2, 3)".
+    # A URL fragment ("/manual#abc") or an anchor (href="#add") is not a colour.
+    - all:
+        - regex: ^(#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|-?\d*\.?\d+px|(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\([^)]*\))$
+        - not:
+            inside:
+              stopBy: end
+              kind: jsx_attribute
+              has:
+                kind: property_identifier
+                regex: ^(href|id|htmlFor|to|for|name|aria-.*|data-.*)$
+    # A colour or pixel size inside a style attribute: style={{ border: "1px solid #ccc" }}.
+    - all:
+        - regex: (^|[\s:(,])#[0-9a-fA-F]{3,8}\b|\b\d+(\.\d+)?px\b|\b(rgb|hsl|oklch)a?\(
+        - inside:
+            stopBy: end
+            kind: jsx_attribute
+            has:
+              kind: property_identifier
+              regex: ^style$

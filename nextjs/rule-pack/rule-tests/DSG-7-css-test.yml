@@ -1,0 +1,7 @@
+id: DSG-7-css
+valid:
+  - ".a { color: var(--color-accent); }"
+invalid:
+  - ".a { color: #ff0000; }"
+  - ".a { color: rgb(1, 2, 3); }"
+  - ".a { width: 12px; }"

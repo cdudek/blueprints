@@ -1,0 +1,11 @@
+id: CQ-9-chain
+valid:
+  - const a = xs.map(f);
+  - const a = xs.filter(f);
+  # Lazy iterator helpers build no array.
+  - const a = byId.values().filter(f).map(g);
+  - const a = text.matchAll(re).filter(f).map(g);
+  - const a = [1, 2, 3].filter(f).map(g);
+invalid:
+  - const a = xs.filter(f).map(g);
+  - const a = rows.filter((r) => r.ok).map((r) => r.id);

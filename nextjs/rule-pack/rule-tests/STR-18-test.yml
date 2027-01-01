@@ -1,0 +1,6 @@
+id: STR-18
+valid:
+  - "export const f = (a: number) => a;"
+invalid:
+  - export const f = () => fetch('/x');
+  - import { readFile } from 'node:fs/promises';

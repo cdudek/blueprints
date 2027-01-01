@@ -1,0 +1,11 @@
+id: STR-9
+language: Tsx
+severity: error
+metadata:
+  scope: non-env
+message: >-
+  STR-9 and CQ-1: process.env read outside the one env reader. Environment input is parsed once
+  where it enters. Fix: read it through the env reader (env_reader in architecture.yaml, parsed with a schema) and import the
+  typed value.
+rule:
+  pattern: process.env

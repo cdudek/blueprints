@@ -1,0 +1,38 @@
+id: CQ-9
+language: Tsx
+severity: error
+message: >-
+  CQ-9: accumulator copied inside a reducer (spread, concat, slice or Object.assign), which makes
+  the loop quadratic. Fix: mutate a fresh local accumulator and return it.
+rule:
+  all:
+    - any:
+        - pattern:
+            context: "[...$ACC]"
+            selector: spread_element
+        - pattern: $ACC.concat($$$)
+        - pattern: $ACC.slice($$$)
+        - pattern: Object.assign({}, $ACC, $$$)
+    # $ACC is the first parameter of the enclosing reduce callback: only a copy of that value is
+    # quadratic. Copying something else (s.slice(0, 3)) is linear work and passes.
+    - inside:
+        stopBy: end
+        any:
+          - kind: arrow_function
+          - kind: function_expression
+        has:
+          field: parameters
+          has:
+            nthChild: 1
+            has:
+              field: pattern
+              pattern: $ACC
+        inside:
+          kind: arguments
+          inside:
+            kind: call_expression
+            has:
+              field: function
+              has:
+                field: property
+                regex: ^reduce(Right)?$

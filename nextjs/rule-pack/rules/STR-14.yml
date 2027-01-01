@@ -1,0 +1,15 @@
+id: STR-14
+language: Tsx
+severity: error
+message: >-
+  STR-14: external call inside a transaction callback. Fix: record what must happen in the
+  transaction (an outbox row) and let a retryable job make the call after commit.
+rule:
+  pattern: $DB.transaction($$$)
+  has:
+    stopBy: end
+    any:
+      - pattern: fetch($$$)
+      - pattern: axios($$$)
+      - pattern: axios.$M($$$)
+      - pattern: new XMLHttpRequest()

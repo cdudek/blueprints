@@ -1,0 +1,10 @@
+# ast-grep rule pack: one rules/<RULE-ID>.yml per documented rule a syntax pattern can check,
+# one rule-tests/<RULE-ID>-test.yml with a valid and an invalid snippet each (TEST-19).
+# Run through `pnpm run slop` (scripts/slop-check.mjs): it adds the baseline ratchet (ARCH-12).
+ruleDirs:
+  - rules
+testConfigs:
+  - testDir: rule-tests
+# Parse .ts as TSX too so one rule covers both; `<T>x` assertions are not seen (a known limit).
+languageGlobs:
+  tsx: ["**/*.ts"]

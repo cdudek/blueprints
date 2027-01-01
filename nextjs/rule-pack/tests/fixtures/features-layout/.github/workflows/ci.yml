@@ -1,0 +1,25 @@
+name: ci
+on: pull_request
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo select
+  static:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Format (Biome)
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci-local --ci --check format
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci-local --ci --check typecheck
+  unit:
+    needs: changes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: bash scripts/ci-local --ci --check test

@@ -1,0 +1,17 @@
+id: STR-5
+language: Tsx
+severity: error
+metadata:
+  scope: pure-rules
+message: >-
+  STR-5: a pure rules file imports a package or an absolute path. Rules are functions of their
+  inputs, so they import nothing impure. Fix: pass what the rule needs in as arguments from the
+  service; only relative imports of other pure files and `import type` are allowed.
+rule:
+  kind: import_statement
+  has:
+    field: source
+    kind: string
+    regex: ^["'][^.]
+  not:
+    regex: ^import\s+type\b

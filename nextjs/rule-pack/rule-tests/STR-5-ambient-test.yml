@@ -1,0 +1,5 @@
+id: STR-5-ambient
+valid:
+  - "export const f = (now: number) => now + 1;"
+invalid:
+  - export const f = () => Date.now();

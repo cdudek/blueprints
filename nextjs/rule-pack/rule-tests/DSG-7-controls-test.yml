@@ -1,0 +1,8 @@
+id: DSG-7-controls
+valid:
+  - "const a = <Button onClick={go}>Add</Button>;"
+  - const a = <div>input</div>;
+invalid:
+  - const a = <button type="submit">Add</button>;
+  - const a = <input name="name" />;
+  - const a = <select />;

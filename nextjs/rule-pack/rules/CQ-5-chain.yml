@@ -1,0 +1,11 @@
+id: CQ-5-chain
+language: Tsx
+severity: error
+message: >-
+  CQ-5 and CQ-4: chained type assertion (as X as Y, often via unknown) fabricates evidence. Fix:
+  keep the narrow type, or parse the value with a schema; never widen and assert back.
+rule:
+  kind: as_expression
+  has:
+    kind: as_expression
+    stopBy: neighbor

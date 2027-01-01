@@ -1,0 +1,9 @@
+id: CQ-5-chain
+valid:
+  - |-
+    // SAFETY: ok
+    const a = x as Foo;
+invalid:
+  - |-
+    // SAFETY: ok
+    const a = x as unknown as Foo;

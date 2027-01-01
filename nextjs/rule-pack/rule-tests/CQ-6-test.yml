@@ -1,0 +1,5 @@
+id: CQ-6
+valid:
+  - const a = obj.get(1);
+invalid:
+  - const a = Reflect.get(obj, 'k');

@@ -1,0 +1,16 @@
+id: NEXT-STR-3
+language: Tsx
+severity: error
+metadata:
+  scope: server-marked
+message: >-
+  NEXT-STR-3: server-only code without the server-only marker (services, repositories, the
+  database, network providers). Fix: add `import "server-only";` as the first line so the
+  build fails if a client entry reaches it. (The client-closure check itself is in
+  scripts/arch-check.mjs.)
+rule:
+  kind: program
+  not:
+    has:
+      kind: import_statement
+      regex: ^import\s+["']server-only["']

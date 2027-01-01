@@ -1,0 +1,5 @@
+id: CQ-1
+valid:
+  - if (typeof document !== 'undefined') run();
+invalid:
+  - const ok = typeof value === 'string';

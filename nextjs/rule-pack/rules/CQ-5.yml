@@ -1,0 +1,22 @@
+id: CQ-5
+language: Tsx
+severity: error
+message: >-
+  CQ-5: type assertion without a reason. Fix: put a comment right above it, `// SAFETY: <the
+  invariant that makes this true>`, or remove the assertion by parsing or narrowing. `as const` is
+  exempt.
+rule:
+  kind: as_expression
+  not:
+    any:
+      - regex: \sas\s+const\s*$
+      # Only the statement the assertion sits in may carry the comment, not a distant ancestor.
+      - inside:
+          stopBy:
+            any:
+              - kind: statement_block
+              - kind: program
+          follows:
+            stopBy: neighbor
+            kind: comment
+            regex: "SAFETY:"

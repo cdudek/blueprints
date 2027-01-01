@@ -1,0 +1,5 @@
+id: CQ-8
+valid:
+  - "type Order = { a: 1 };"
+invalid:
+  - "type OrderShape = { a: 1 };"

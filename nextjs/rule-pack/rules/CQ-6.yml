@@ -1,0 +1,10 @@
+id: CQ-6
+language: Tsx
+severity: error
+message: >-
+  CQ-6: Reflect.get or Reflect.apply where typed access works. Fix: use a typed property access
+  or a normal call.
+rule:
+  any:
+    - pattern: Reflect.get($$$)
+    - pattern: Reflect.apply($$$)

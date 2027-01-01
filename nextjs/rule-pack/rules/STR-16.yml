@@ -1,0 +1,16 @@
+id: STR-16
+language: Tsx
+severity: error
+metadata:
+  scope: delivery
+message: >-
+  STR-16 and NEXT-STR-1: database or repository access in a route, page or action. Delivery
+  layers are thin: parse input, call one operation of a module's server door, return a small
+  result. Fix: move the query into the module's repository and call the module's service
+  operation through its door.
+rule:
+  kind: import_statement
+  has:
+    field: source
+    kind: string
+    regex: (\.(repository|tables)["']$|^["'](drizzle-orm|pg|postgres|@prisma/client|prisma|@/db)|/db["']$)

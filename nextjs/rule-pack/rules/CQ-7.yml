@@ -1,0 +1,16 @@
+id: CQ-7
+language: Tsx
+severity: error
+metadata:
+  scope: tests
+message: >-
+  CQ-7: module mocking in a test. Fix: give the dependency a real seam (the fake provider of a
+  client, a passed-in function, or a real Postgres) and test through it; a needed module mock
+  points at a missing seam.
+rule:
+  any:
+    - pattern: vi.mock($$$)
+    - pattern: vi.doMock($$$)
+    - pattern: jest.mock($$$)
+    - pattern: jest.doMock($$$)
+    - pattern: mock.module($$$)

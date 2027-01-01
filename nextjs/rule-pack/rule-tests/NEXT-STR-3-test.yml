@@ -1,0 +1,7 @@
+id: NEXT-STR-3
+valid:
+  - |-
+    import 'server-only';
+    export const a = 1;
+invalid:
+  - export const a = 1;

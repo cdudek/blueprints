@@ -1,0 +1,14 @@
+id: DSG-7-literals
+valid:
+  - const a = <Card tone="accent" />;
+  - const a = "var(--color-accent)";
+  # A URL fragment and an anchor are not colours.
+  - const url = "/manual#abc";
+  - const a = <a href="#add">skip</a>;
+  - const a = <div id="fab" />;
+invalid:
+  - 'const a = <div style={{ color: "#ff0000" }} />;'
+  - const a = "rgb(1, 2, 3)";
+  - const a = "#0af";
+  - 'const a = <div style={{ width: "12px" }} />;'
+  - 'const a = <div style={{ border: "1px solid #ccc" }} />;'

@@ -1,0 +1,18 @@
+id: STR-5-ambient
+language: Tsx
+severity: error
+metadata:
+  scope: pure-rules
+message: >-
+  STR-5: a pure rules file reads the clock, randomness, the environment or the network. Fix: the
+  service reads Date.now(), a random value or an env value and passes it to the rule as an argument.
+rule:
+  any:
+    - pattern: Date.now()
+    - pattern: new Date()
+    - pattern: Math.random()
+    - pattern: performance.now()
+    - pattern: crypto.randomUUID()
+    - pattern: crypto.getRandomValues($$$)
+    - pattern: process.env
+    - pattern: fetch($$$)

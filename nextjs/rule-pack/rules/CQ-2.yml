@@ -1,0 +1,73 @@
+id: CQ-2
+language: Tsx
+severity: error
+message: >-
+  CQ-2: unknown, object, or an open dictionary of unknown or any, in a contract (parameter, return type,
+  type alias). Fix: give the real type, or parse at the edge with a schema. Allowed: the one
+  parameter a type predicate is about (isFoo(x: unknown): x is Foo) and an error cause.
+rule:
+  any:
+    - pattern:
+        context: "type T = Record<string, $V>"
+        selector: generic_type
+    # A parameter of unknown or object, unless it is the subject of the function's type predicate.
+    # $N binds the parameter's name, so `isFoo(x: unknown, other: unknown): x is Foo` exempts x only.
+    - all:
+        - kind: predefined_type
+        - regex: ^(unknown|object)$
+        - inside:
+            kind: type_annotation
+            inside:
+              any:
+                - kind: required_parameter
+                - kind: optional_parameter
+              has:
+                field: pattern
+                pattern: $N
+        - not:
+            inside:
+              stopBy: end
+              any:
+                - kind: function_declaration
+                - kind: arrow_function
+                - kind: function_expression
+                - kind: method_definition
+                - kind: function_signature
+                - kind: method_signature
+              has:
+                field: return_type
+                has:
+                  stopBy: end
+                  kind: type_predicate
+                  has:
+                    field: name
+                    pattern: $N
+    - all:
+        - kind: predefined_type
+        - regex: ^(unknown|object)$
+        - inside:
+            kind: type_annotation
+            inside:
+              any:
+                - kind: function_declaration
+                - kind: arrow_function
+                - kind: function_expression
+                - kind: method_definition
+                - kind: function_signature
+                - kind: method_signature
+    - all:
+        - kind: predefined_type
+        - regex: ^(unknown|object)$
+        - inside:
+            kind: type_alias_declaration
+    # An open dictionary: an index signature whose values are unknown or any.
+    - all:
+        - kind: predefined_type
+        - regex: ^(unknown|any)$
+        - inside:
+            kind: type_annotation
+            inside:
+              kind: index_signature
+constraints:
+  V:
+    regex: ^(unknown|any)$

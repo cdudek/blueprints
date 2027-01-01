@@ -1,0 +1,7 @@
+id: CQ-4
+valid:
+  - const a = x as const;
+  - const a = x as User;
+invalid:
+  - const a = x as unknown;
+  - const a = x as Record<string, unknown>;

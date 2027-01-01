@@ -1,0 +1,12 @@
+id: NEXT-STR-5-actions
+valid:
+  - |-
+    'use server';
+    export async function save() {}
+    export type Result = { ok: true };
+    export const load = async () => 1;
+invalid:
+  - |-
+    'use server';
+    export const LIMIT = 3;
+    export function helper() {}

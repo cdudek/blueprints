@@ -1,0 +1,17 @@
+id: DSG-7-css
+language: Css
+severity: error
+metadata:
+  scope: non-ui-style
+message: >-
+  DSG-7: a raw colour or pixel size in a stylesheet outside the ui leaf. Fix: put the style in the
+  component in the ui leaf and use one of its tokens.
+rule:
+  any:
+    - kind: color_value
+    - kind: call_expression
+      regex: ^(rgb|hsl|oklch)a?\(
+    - kind: integer_value
+      regex: px$
+    - kind: float_value
+      regex: px$

@@ -1,0 +1,8 @@
+id: NEXT-UI-2
+valid:
+  - 'import { Button } from "./button";'
+  - const a = props.label;
+invalid:
+  - const base = process.env.BASE_URL;
+  - const { MODE } = process.env;
+  - const base = import.meta.env.VITE_BASE;

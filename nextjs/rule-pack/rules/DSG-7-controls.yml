@@ -1,0 +1,17 @@
+id: DSG-7-controls
+language: Tsx
+severity: error
+metadata:
+  scope: non-ui
+message: >-
+  DSG-7: a native form control (input, select, textarea, button) outside the ui leaf. Features use the
+  components of the ui leaf. Fix: add the control as a primitive in the ui leaf and use
+  that component here.
+rule:
+  any:
+    - kind: jsx_opening_element
+    - kind: jsx_self_closing_element
+  has:
+    field: name
+    kind: identifier
+    regex: ^(input|select|textarea|button)$

@@ -1,0 +1,14 @@
+id: CQ-4
+language: Tsx
+severity: error
+message: >-
+  CQ-4: a value is moved to unknown (or a broad record) and asserted back. That fabricates
+  evidence. Fix: keep the narrow type, or parse the value once with a schema.
+rule:
+  kind: as_expression
+  has:
+    any:
+      - kind: predefined_type
+        regex: ^unknown$
+      - kind: generic_type
+        regex: ^Record<string,\s*(unknown|any)>$

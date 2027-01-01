@@ -1,0 +1,10 @@
+id: DSG-7-arbitrary
+valid:
+  - const a = <div className="w-8 p-4 md:flex" />;
+  - const a = cn("flex", open && "bg-primary");
+  # An index into a plain array is not a class.
+  - const a = names["first-[0]"];
+invalid:
+  - const a = <div className="w-[2rem]" />;
+  - const a = <div className="flex md:bg-[#fff]" />;
+  - const a = cn("flex", "grid-cols-[1fr_2fr]");

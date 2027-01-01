@@ -1,0 +1,20 @@
+id: CQ-10
+language: Tsx
+severity: error
+metadata:
+  scope: production
+message: >-
+  CQ-10: field dropped with a conditional spread. Fix: decide whether the field is absent or
+  undefined and write that (build the object, then set the field in an if, or assign undefined).
+rule:
+  kind: spread_element
+  has:
+    kind: parenthesized_expression
+    has:
+      any:
+        - kind: ternary_expression
+          has:
+            kind: object
+            regex: ^\{\s*\}$
+        - kind: binary_expression
+          regex: ^[^?]*&&
